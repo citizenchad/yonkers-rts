@@ -18,3 +18,8 @@
 [Bb]uilds/
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
+
+.env
+.env.local
+credentials.json
+appsettings.Development.json
