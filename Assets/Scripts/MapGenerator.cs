@@ -4,6 +4,27 @@ namespace Yonkers
     {
         public static void Generate(GridBoard board, MapPreset preset, int seed)
         {
+            Fill(board, preset, seed);
+            Stamp(board, preset);
+        }
+
+        public static bool CanHost(GridBoard board, int x, int z)
+        {
+            if (board == null || !board.InBounds(x, z) || board.IsWater(x, z)) return false;
+            if (x < 3 || z < 3 || x >= GameConfig.Width - 3 || z >= GameConfig.Height - 3) return false;
+            return true;
+        }
+
+        public static void CenterOn(GridBoard board, int x, int z, MapPreset preset)
+        {
+            int tx = GameConfig.CpX + GameConfig.CpW / 2;
+            int tz = GameConfig.CpZ + GameConfig.CpH / 2;
+            Shift(board, tx - x, tz - z);
+            Stamp(board, preset);
+        }
+
+        static void Fill(GridBoard board, MapPreset preset, int seed)
+        {
             if (seed == 0) seed = 1;
             int w = GameConfig.Width;
             int h = GameConfig.Height;
@@ -15,47 +36,116 @@ namespace Yonkers
                     float n = Noise(x, z, seed);
                     int height = 1;
                     byte surface = GridBoard.SurfaceGrass;
-                    bool yard = InYard(x, z);
-                    bool rim = x < 2 || z < 2 || x > w - 3 || z > h - 3;
-
                     if (preset == MapPreset.Farmland)
                     {
-                        if (InRoad(x, z) || yard) surface = GridBoard.SurfaceDirt;
-                        else if (InField(x, z)) surface = GridBoard.SurfaceCrop;
-                        if (!yard && !rim && !InRoad(x, z) && !InField(x, z) && n > 0.8f) height = 2;
+                        if (n > 0.4f) height = 2;
+                        if (n > 0.78f) height = 3;
                     }
                     else if (preset == MapPreset.Hills)
                     {
-                        height = 1;
-                        if (n > 0.42f) height = 2;
-                        if (n > 0.74f) height = 3;
-                        if (yard) height = 1;
-                        if (rim) height = 1;
+                        if (n > 0.28f) height = 2;
+                        if (n > 0.55f) height = 3;
+                        if (n > 0.8f) height = 4;
                     }
                     else if (preset == MapPreset.Swamp)
                     {
-                        bool pad = NearPost(x, z) <= 6;
-                        if (!rim && !pad && n < 0.46f)
+                        if (n < 0.58f)
                         {
                             surface = GridBoard.SurfaceWater;
                             height = 0;
                         }
-                        else if (yard) surface = GridBoard.SurfaceDirt;
                     }
                     else
                     {
-                        if (yard || InRoad(x, z)) surface = GridBoard.SurfaceDirt;
-                        if (OnRidge(x, z) && !InCorridor(x, z)) height = 3;
-                        if (rim) height = 1;
+                        height = 1;
+                        if (n > 0.72f) height = 2;
                     }
-
                     board.height[i] = (byte)height;
                     board.surface[i] = surface;
                     board.tunnel[i] = 0;
                 }
             }
+        }
 
+        static void Stamp(GridBoard board, MapPreset preset)
+        {
+            int w = GameConfig.Width;
+            int h = GameConfig.Height;
+            for (int z = 0; z < h; z++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    int i = board.Index(x, z);
+                    bool rim = x < 2 || z < 2 || x > w - 3 || z > h - 3;
+                    if (rim)
+                    {
+                        board.surface[i] = GridBoard.SurfaceGrass;
+                        if (board.height[i] < 1) board.height[i] = 1;
+                    }
+                    if (preset == MapPreset.Farmland)
+                    {
+                        if (InYard(x, z) || InRoad(x, z))
+                        {
+                            board.surface[i] = GridBoard.SurfaceDirt;
+                            board.height[i] = 1;
+                        }
+                        else if (InField(x, z))
+                            board.surface[i] = GridBoard.SurfaceCrop;
+                    }
+                    else if (preset == MapPreset.Swamp)
+                    {
+                        if (rim || NearPost(x, z) <= 6)
+                        {
+                            board.surface[i] = InYard(x, z) ? GridBoard.SurfaceDirt : GridBoard.SurfaceGrass;
+                            board.height[i] = 1;
+                        }
+                    }
+                    else if (preset == MapPreset.Bottleneck)
+                    {
+                        if (InYard(x, z) || InCorridor(x, z) || rim)
+                        {
+                            board.height[i] = 1;
+                            board.surface[i] = InYard(x, z) ? GridBoard.SurfaceDirt : GridBoard.SurfaceGrass;
+                        }
+                        else if (OnRidge(x, z))
+                        {
+                            board.height[i] = 4;
+                            board.surface[i] = GridBoard.SurfaceGrass;
+                        }
+                    }
+                    else if (InYard(x, z))
+                    {
+                        board.height[i] = 1;
+                        board.surface[i] = GridBoard.SurfaceDirt;
+                    }
+                }
+            }
             if (preset == MapPreset.Hills) EaseCliffs(board);
+            else if (preset != MapPreset.Bottleneck) Clamp(board);
+        }
+
+        static void Shift(GridBoard board, int dx, int dz)
+        {
+            int w = GameConfig.Width;
+            int h = GameConfig.Height;
+            var heights = (byte[])board.height.Clone();
+            var surfaces = (byte[])board.surface.Clone();
+            for (int z = 0; z < h; z++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    int sx = x - dx;
+                    int sz = z - dz;
+                    sx %= w;
+                    sz %= h;
+                    if (sx < 0) sx += w;
+                    if (sz < 0) sz += h;
+                    int i = board.Index(x, z);
+                    board.height[i] = heights[sz * w + sx];
+                    board.surface[i] = surfaces[sz * w + sx];
+                    board.tunnel[i] = 0;
+                }
+            }
         }
 
         static void EaseCliffs(GridBoard board)

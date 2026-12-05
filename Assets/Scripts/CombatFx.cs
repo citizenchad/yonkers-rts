@@ -204,9 +204,10 @@ namespace Yonkers
             var go = new GameObject("Fx");
             go.transform.SetParent(transform, false);
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
-            main.loop = false;
             main.playOnAwake = false;
+            main.loop = false;
             main.duration = life;
             main.startLifetime = life;
             main.startSpeed = speed;

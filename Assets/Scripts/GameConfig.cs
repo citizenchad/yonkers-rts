@@ -54,7 +54,8 @@ namespace Yonkers
         Combat = 5,
         Victory = 6,
         Defeat = 7,
-        MapSelect = 8
+        MapSelect = 8,
+        PlaceBase = 9
     }
 
     public enum MapPreset

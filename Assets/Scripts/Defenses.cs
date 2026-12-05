@@ -61,6 +61,7 @@ namespace Yonkers
         float shakeCd;
         bool dirty;
         Transform factionFlag;
+        Transform yardRoot;
 
         public int TurretCount { get { return turrets.Count; } }
         public int WallCount { get { return walls.Count; } }
@@ -413,8 +414,9 @@ namespace Yonkers
 
         T Make<T>(string name, int x, int z, int fw, int fh, float hp, Mesh mesh, Material mat, float y) where T : Structure
         {
+            EnsureRoot();
             var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
+            go.transform.SetParent(yardRoot, false);
             go.transform.position = FootCenter(x, z, fw, fh);
             var structure = go.AddComponent<T>();
             structure.cellX = x;
@@ -445,17 +447,40 @@ namespace Yonkers
             return new Vector3((x + w * 0.5f) * GameConfig.Cell, y, (z + h * 0.5f) * GameConfig.Cell);
         }
 
+        public void ClearBuilt()
+        {
+            Wipe();
+        }
+
         public void Rebuild(GridBoard next)
         {
             board = next;
-            for (int i = transform.childCount - 1; i >= 0; i--)
-                Destroy(transform.GetChild(i).gameObject);
+            Wipe();
+            Init(next);
+        }
+
+        void Wipe()
+        {
+            EnsureRoot();
+            for (int i = yardRoot.childCount - 1; i >= 0; i--)
+            {
+                GameObject child = yardRoot.GetChild(i).gameObject;
+                if (Application.isPlaying) Destroy(child);
+                else DestroyImmediate(child);
+            }
             walls.Clear();
             turrets.Clear();
             yards.Clear();
             command = null;
             factionFlag = null;
-            Init(next);
+        }
+
+        void EnsureRoot()
+        {
+            if (yardRoot != null) return;
+            var go = new GameObject("Defenses");
+            go.transform.SetParent(transform, false);
+            yardRoot = go.transform;
         }
 
         static bool Contains(Structure s, int x, int z)

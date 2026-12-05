@@ -282,6 +282,11 @@ namespace Yonkers
             }
         }
 
+        public bool PickCell(out int x, out int z)
+        {
+            return CursorCell(out x, out z);
+        }
+
         bool CursorCell(out int x, out int z)
         {
             x = 0;

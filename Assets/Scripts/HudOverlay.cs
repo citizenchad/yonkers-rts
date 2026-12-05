@@ -44,6 +44,7 @@ namespace Yonkers
             else if (phase == RunPhase.Settings) DrawSettings();
             else if (phase == RunPhase.FactionSelect) DrawFactions();
             else if (phase == RunPhase.MapSelect) DrawMaps();
+            else if (phase == RunPhase.PlaceBase) DrawPlace();
             else if (phase == RunPhase.Menu) DrawMenu();
             else if (phase == RunPhase.Victory || phase == RunPhase.Defeat) DrawEnd();
             else DrawCombat();
@@ -286,13 +287,34 @@ namespace Yonkers
                 int index = i;
                 Rect row = new Rect(card.x + 28f * scale, card.y + 96f * scale + i * 86f * scale, card.width - 56f * scale, 44f * scale);
                 if (Button(row, names[i], false, null))
-                    root.ConfirmMap(index);
+                    root.BeginPlacement(index);
                 small.alignment = TextAnchor.MiddleCenter;
                 Label(new Rect(row.x, row.y + row.height + 2f * scale, row.width, 20f * scale), blurbs[i], small);
                 small.alignment = TextAnchor.UpperLeft;
             }
             if (Button(new Rect(card.x + 28f * scale, card.y + card.height - 52f * scale, 140f * scale, 36f * scale), "BACK", false, null))
                 root.BeginNewGame();
+        }
+
+        void DrawPlace()
+        {
+            GameRoot root = GameRoot.I;
+            Rect bar = new Rect(12f * scale, 12f * scale, Screen.width - 24f * scale, 92f * scale);
+            Panel(bar);
+            string name = "FARMLAND";
+            if (root.pendingPreset == MapPreset.Hills) name = "HILLS";
+            else if (root.pendingPreset == MapPreset.Swamp) name = "FLOODED SWAMP";
+            else if (root.pendingPreset == MapPreset.Bottleneck) name = "BOTTLENECK";
+            Label(new Rect(bar.x + 16f * scale, bar.y + 8f * scale, 280f * scale, 28f * scale), name, text);
+            Label(new Rect(bar.x + 16f * scale, bar.y + 36f * scale, bar.width - 360f * scale, 44f * scale),
+                "Click dry ground. That spot becomes the center, and the post is built there.\n" + root.notice, small);
+            if (Button(new Rect(bar.xMax - 280f * scale, bar.y + 24f * scale, 140f * scale, 44f * scale), "REROLL", true, null))
+                root.RerollMap();
+            if (Button(new Rect(bar.xMax - 130f * scale, bar.y + 24f * scale, 110f * scale, 44f * scale), "BACK", false, null))
+            {
+                root.notice = "";
+                root.phase = RunPhase.MapSelect;
+            }
         }
 
         void DrawSettings()

@@ -24,6 +24,8 @@ namespace Yonkers
         public CombatFx fx;
         public HudOverlay hud;
         public Structure selected;
+        public MapPreset pendingPreset;
+        public int pendingSeed;
         public CityVisuals city;
         public TerrainView terrain;
         RenderTexture miniTex;
@@ -94,6 +96,23 @@ namespace Yonkers
                 supplies += GameConfig.WaitIncome * Time.deltaTime;
             if (phase == RunPhase.Menu && Input.GetKeyDown(KeyCode.Return)) StartRun();
             if ((phase == RunPhase.Victory || phase == RunPhase.Defeat) && Input.GetKeyDown(KeyCode.Return)) ReturnToMenu();
+            if (phase == RunPhase.PlaceBase && Input.GetMouseButtonDown(0))
+                TryPlaceBase();
+        }
+
+        void TryPlaceBase()
+        {
+            float s = Mathf.Max(1f, Screen.height / 720f);
+            if (Input.mousePosition.y > Screen.height - 108f * s) return;
+            int x, z;
+            if (build == null || !build.PickCell(out x, out z)) return;
+            if (!MapGenerator.CanHost(board, x, z))
+            {
+                notice = "NEED DRY GROUND";
+                return;
+            }
+            notice = "";
+            CommitBase(x, z);
         }
 
         public void OpenMain()
@@ -123,11 +142,63 @@ namespace Yonkers
             phase = RunPhase.MapSelect;
         }
 
+        public void BeginPlacement(int preset)
+        {
+            pendingPreset = (MapPreset)Mathf.Clamp(preset, 0, 3);
+            pendingSeed = Random.Range(1, 999983);
+            notice = "";
+            phase = RunPhase.PlaceBase;
+            PreviewMap();
+        }
+
+        public void RerollMap()
+        {
+            if (phase != RunPhase.PlaceBase) return;
+            pendingSeed = Random.Range(1, 999983);
+            notice = "";
+            PreviewMap();
+        }
+
+        void PreviewMap()
+        {
+            board.Init();
+            MapGenerator.Generate(board, pendingPreset, pendingSeed);
+            if (city != null) city.Build(board, pendingPreset);
+            if (terrain != null) terrain.Rebuild(board);
+            if (defenses != null) defenses.ClearBuilt();
+            if (cam != null)
+            {
+                cam.distance = 62f;
+                cam.Snap(new Vector3(GameConfig.Width * 0.5f, 0f, GameConfig.Height * 0.5f));
+            }
+        }
+
+        public void CommitBase(int x, int z)
+        {
+            MapGenerator.CenterOn(board, x, z, pendingPreset);
+            board.ClearBlocks();
+            meta.mapPreset = (int)pendingPreset;
+            meta.mapSeed = pendingSeed;
+            meta.Save();
+            if (city != null) city.Build(board, pendingPreset);
+            if (terrain != null) terrain.Rebuild(board);
+            if (defenses != null) defenses.Rebuild(board);
+            if (army != null) army.Clear();
+            if (horde != null) horde.Clear();
+            RefreshFlow();
+            if (meta.HasProfile && defenses != null) defenses.ShowFaction(FactionCatalog.Color(meta.faction));
+            selected = null;
+            if (cam != null)
+            {
+                cam.distance = 46f;
+                cam.Snap(BaseFocus());
+            }
+            StartRun();
+        }
+
         public void ConfirmMap(int preset)
         {
-            int seed = Random.Range(1, 999983);
-            UseMap((MapPreset)Mathf.Clamp(preset, 0, 3), seed);
-            StartRun();
+            BeginPlacement(preset);
         }
 
         public void UseMap(MapPreset preset, int seed)

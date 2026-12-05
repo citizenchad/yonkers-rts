@@ -11,7 +11,7 @@ namespace Yonkers
 
         public void Rebuild(GridBoard board)
         {
-            if (mesh == null)
+            if (mesh == null || filter == null)
             {
                 mesh = new Mesh();
                 mesh.name = "Terrain";
@@ -23,7 +23,9 @@ namespace Yonkers
                 filter.sharedMesh = mesh;
                 var shader = Shader.Find("Yonkers/VertexColor");
                 if (shader == null) shader = Shader.Find("Diffuse");
-                rend.sharedMaterial = new Material(shader);
+                var mat = new Material(shader);
+                mat.color = Color.white;
+                rend.sharedMaterial = mat;
                 rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             }
 
@@ -94,11 +96,11 @@ namespace Yonkers
         {
             int i = board.Index(x, z);
             byte surface = board.surface[i];
-            if (surface == GridBoard.SurfaceWater) return new Color(0.12f, 0.28f, 0.26f);
-            if (surface == GridBoard.SurfaceDirt) return new Color(0.38f, 0.27f, 0.16f);
-            if (surface == GridBoard.SurfaceCrop) return new Color(0.46f, 0.42f, 0.16f);
+            if (surface == GridBoard.SurfaceWater) return new Color(0.12f, 0.46f, 0.5f);
+            if (surface == GridBoard.SurfaceDirt) return new Color(0.58f, 0.38f, 0.18f);
+            if (surface == GridBoard.SurfaceCrop) return new Color(0.78f, 0.66f, 0.18f);
             float t = board.height[i] / (float)GameConfig.MaxHeight;
-            return Color.Lerp(new Color(0.22f, 0.34f, 0.14f), new Color(0.52f, 0.48f, 0.34f), t);
+            return Color.Lerp(new Color(0.16f, 0.46f, 0.16f), new Color(0.72f, 0.64f, 0.38f), t);
         }
     }
 }

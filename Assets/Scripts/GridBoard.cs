@@ -54,6 +54,16 @@ namespace Yonkers
             blocked[i] = true;
         }
 
+        public void ClearBlocks()
+        {
+            if (staticBlocked == null) return;
+            for (int i = 0; i < staticBlocked.Length; i++)
+            {
+                staticBlocked[i] = false;
+                blocked[i] = false;
+            }
+        }
+
         public void CopyStatic()
         {
             System.Array.Copy(staticBlocked, blocked, blocked.Length);
