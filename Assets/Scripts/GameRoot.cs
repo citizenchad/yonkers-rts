@@ -23,6 +23,7 @@ namespace Yonkers
         public IsoCam cam;
         public CombatFx fx;
         public HudOverlay hud;
+        public Structure selected;
         public CityVisuals city;
         public TerrainView terrain;
         RenderTexture miniTex;
@@ -144,7 +145,26 @@ namespace Yonkers
             if (horde != null) horde.Clear();
             RefreshFlow();
             if (meta.HasProfile && defenses != null) defenses.ShowFaction(FactionCatalog.Color(meta.faction));
+            selected = null;
             if (cam != null) cam.Snap(BaseFocus());
+        }
+
+        public void Select(Structure structure)
+        {
+            selected = structure;
+        }
+
+        public bool Enqueue(UnitKind kind)
+        {
+            if (selected == null || meta == null || army == null || defenses == null) return false;
+            if (!FactionCatalog.Accepts(meta.faction, selected.producer, kind)) return false;
+            if (selected.queue.Count >= 4) return false;
+            int cost = FactionCatalog.Cost(meta.faction, kind);
+            if (supplies < cost) return false;
+            if (army.Count(kind) + defenses.Pending(kind) >= FactionCatalog.Cap(meta.faction, kind)) return false;
+            supplies -= cost;
+            selected.queue.Add(kind);
+            return true;
         }
 
         public void LoadGame()
@@ -190,6 +210,7 @@ namespace Yonkers
             phase = RunPhase.Combat;
             RefreshFlow();
             if (build != null) build.mode = BuildMode.Wall;
+            selected = null;
             defenses.ShowFaction(FactionCatalog.Color(meta.faction));
             cam.Snap(BaseFocus());
         }

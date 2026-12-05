@@ -14,6 +14,10 @@ namespace Yonkers
         public int footH = 1;
         public int cost;
         public bool starter;
+        public ProducerKind producer;
+        public readonly System.Collections.Generic.List<UnitKind> queue = new System.Collections.Generic.List<UnitKind>();
+        public float train;
+        public int plantStep;
 
         void LateUpdate()
         {
@@ -32,7 +36,10 @@ namespace Yonkers
         }
     }
 
-    public class Wall : Structure { }
+    public class Wall : Structure
+    {
+        public int tier;
+    }
     public class Turret : Structure
     {
         public float cooldown;
@@ -50,6 +57,7 @@ namespace Yonkers
         public CommandPost command;
         public readonly List<Wall> walls = new List<Wall>();
         public readonly List<Turret> turrets = new List<Turret>();
+        public readonly List<Structure> yards = new List<Structure>();
         float shakeCd;
         bool dirty;
         Transform factionFlag;
@@ -107,13 +115,22 @@ namespace Yonkers
                     continue;
                 }
                 wall.gameObject.SetActive(true);
-                wall.health.Init(GameConfig.WallHp);
+                wall.tier = 0;
+                wall.health.Init(FactionCatalog.WallHp(FactionCatalog.Active()));
+                FitWall(wall);
             }
+            for (int i = yards.Count - 1; i >= 0; i--)
+                if (yards[i] != null) Destroy(yards[i].gameObject);
+            yards.Clear();
             if (command != null)
             {
                 command.gameObject.SetActive(true);
                 command.health.Init(GameConfig.CpHp);
+                command.queue.Clear();
+                command.train = 0f;
+                command.producer = FactionCatalog.Role(FactionCatalog.Active()) == FactionRole.Air ? ProducerKind.Airport : ProducerKind.None;
             }
+            if (GameRoot.I != null) GameRoot.I.selected = null;
             Touch();
         }
 
@@ -131,29 +148,58 @@ namespace Yonkers
                 if (walls[i] != null && walls[i].gameObject.activeSelf && Contains(walls[i], x, z)) return walls[i];
             for (int i = 0; i < turrets.Count; i++)
                 if (turrets[i] != null && turrets[i].gameObject.activeSelf && Contains(turrets[i], x, z)) return turrets[i];
+            for (int i = 0; i < yards.Count; i++)
+                if (yards[i] != null && yards[i].gameObject.activeSelf && Contains(yards[i], x, z)) return yards[i];
             return null;
         }
 
         public bool PlaceWall(int x, int z, bool starter)
         {
             if (!CanOccupy(x, z)) return false;
-            var wall = Make<Wall>("Wall", x, z, 1, 1, GameConfig.WallHp, ProcMesh.WallMesh(), ProcMesh.Concrete(), 0f);
+            int faction = FactionCatalog.Active();
+            var wall = Make<Wall>("Wall", x, z, 1, 1, FactionCatalog.WallHp(faction), ProcMesh.WallMesh(), ProcMesh.Concrete(), 0f);
             wall.starter = starter;
-            wall.cost = GameConfig.WallCost;
+            wall.tier = 0;
+            wall.cost = FactionCatalog.WallCost(faction);
             wall.health.Died += () => OnDestroyed(wall);
             walls.Add(wall);
             Touch();
             return true;
         }
 
+        public bool UpgradeWall(Wall wall)
+        {
+            if (wall == null || !wall.gameObject.activeSelf) return false;
+            int faction = FactionCatalog.Active();
+            if (wall.tier >= FactionCatalog.MaxWallTier(faction)) return false;
+            wall.tier++;
+            float bonus = FactionCatalog.UpgradeHp(faction);
+            wall.health.max += bonus;
+            wall.health.current += bonus;
+            FitWall(wall);
+            return true;
+        }
+
+        static void FitWall(Wall wall)
+        {
+            if (wall == null || wall.transform.childCount == 0) return;
+            Transform vis = wall.transform.GetChild(0);
+            if (vis == wall.bar) return;
+            vis.localScale = new Vector3(1f, 1f + wall.tier * 0.22f, 1f);
+        }
+
         public bool PlaceTurret(int x, int z)
         {
             if (turrets.Count >= 12 || !CanOccupy(x, z)) return false;
-            var turret = Make<Turret>("Turret", x, z, 1, 1, GameConfig.TurretHp, ProcMesh.TurretMesh(), ProcMesh.OliveDark(), 0f);
-            turret.cost = GameConfig.TurretCost;
-            turret.range = GameConfig.TurretRange;
-            turret.damage = GameConfig.TurretDamage;
-            turret.interval = GameConfig.TurretInterval;
+            int faction = FactionCatalog.Active();
+            float hp, range, damage, interval;
+            int cost;
+            FactionCatalog.TurretStats(faction, out hp, out range, out damage, out interval, out cost);
+            var turret = Make<Turret>("Turret", x, z, 1, 1, hp, ProcMesh.TurretMesh(), ProcMesh.MakeLit(FactionCatalog.Dark(faction), 0.2f, 0.28f), 0f);
+            turret.cost = cost;
+            turret.range = range;
+            turret.damage = damage;
+            turret.interval = interval;
             turret.health.Died += () => OnDestroyed(turret);
             turrets.Add(turret);
             Touch();
@@ -168,15 +214,72 @@ namespace Yonkers
             return n;
         }
 
+        public int ProducerCount(ProducerKind kind)
+        {
+            int n = 0;
+            for (int i = 0; i < yards.Count; i++)
+                if (yards[i] != null && yards[i].gameObject.activeSelf && yards[i].producer == kind) n++;
+            return n;
+        }
+
+        public bool CanPlaceProducer(ProducerKind kind, int x, int z)
+        {
+            int faction = FactionCatalog.Active();
+            if (!FactionCatalog.Allows(faction, kind)) return false;
+            if (ProducerCount(kind) >= FactionCatalog.ProducerCap(faction, kind)) return false;
+            for (int dz = 0; dz < 2; dz++)
+                for (int dx = 0; dx < 2; dx++)
+                    if (!CanOccupy(x + dx, z + dz)) return false;
+            return true;
+        }
+
+        public bool PlaceProducer(ProducerKind kind, int x, int z)
+        {
+            if (!CanPlaceProducer(kind, x, z)) return false;
+            int faction = FactionCatalog.Active();
+            Mesh mesh = ProcMesh.BarracksMesh();
+            if (kind == ProducerKind.Airport) mesh = ProcMesh.AirportMesh();
+            else if (kind == ProducerKind.Plant) mesh = ProcMesh.PlantMesh();
+            var yard = Make<Structure>(FactionCatalog.ProducerName(faction, kind), x, z, 2, 2,
+                FactionCatalog.ProducerHp(faction, kind), mesh, ProcMesh.MakeLit(FactionCatalog.Color(faction), 0.12f, 0.2f), 0f);
+            yard.producer = kind;
+            yard.cost = FactionCatalog.ProducerCost(faction, kind);
+            yard.health.Died += () => OnDestroyed(yard);
+            yards.Add(yard);
+            Touch();
+            return true;
+        }
+
+        public int Pending(UnitKind kind)
+        {
+            int n = CountQueued(command, kind);
+            for (int i = 0; i < yards.Count; i++) n += CountQueued(yards[i], kind);
+            return n;
+        }
+
+        static int CountQueued(Structure s, UnitKind kind)
+        {
+            if (s == null || !s.gameObject.activeSelf) return 0;
+            int n = 0;
+            for (int i = 0; i < s.queue.Count; i++)
+                if (s.queue[i] == kind) n++;
+            return n;
+        }
+
         public bool PlaceCannon(int x, int z)
         {
+            int faction = FactionCatalog.Active();
+            if (!FactionCatalog.AllowsCannon(faction)) return false;
             if (turrets.Count >= 12 || CannonCount() >= 6 || !CanOccupy(x, z)) return false;
-            var turret = Make<Turret>("Cannon", x, z, 1, 1, GameConfig.CannonHp, ProcMesh.CannonMesh(), ProcMesh.Olive(), 0f);
-            turret.cost = GameConfig.CannonCost;
+            float hp, range, damage, interval;
+            int cost;
+            FactionCatalog.CannonStats(faction, out hp, out range, out damage, out interval, out cost);
+            var turret = Make<Turret>("Cannon", x, z, 1, 1, hp, ProcMesh.CannonMesh(), ProcMesh.MakeLit(FactionCatalog.Color(faction), 0.18f, 0.24f), 0f);
+            turret.cost = cost;
             turret.heavy = true;
-            turret.range = GameConfig.CannonRange;
-            turret.damage = GameConfig.CannonDamage;
-            turret.interval = GameConfig.CannonInterval;
+            turret.range = range;
+            turret.damage = damage;
+            turret.interval = interval;
             turret.health.Died += () => OnDestroyed(turret);
             turrets.Add(turret);
             Touch();
@@ -189,10 +292,18 @@ namespace Yonkers
             Structure s = At(x, z);
             if (s == null || s == command) return false;
             refund = s.starter ? 0 : s.cost / 2;
+            if (GameRoot.I != null)
+            {
+                int faction = FactionCatalog.Active();
+                for (int i = 0; i < s.queue.Count; i++)
+                    refund += FactionCatalog.Cost(faction, s.queue[i]);
+            }
             Turret turret = s as Turret;
             if (turret != null) turrets.Remove(turret);
             Wall wall = s as Wall;
             if (wall != null) walls.Remove(wall);
+            yards.Remove(s);
+            if (GameRoot.I != null && GameRoot.I.selected == s) GameRoot.I.selected = null;
             Destroy(s.gameObject);
             Touch();
             return true;
@@ -205,6 +316,7 @@ namespace Yonkers
             Consider(command, pos, ref best, ref pick);
             for (int i = 0; i < walls.Count; i++) Consider(walls[i], pos, ref best, ref pick);
             for (int i = 0; i < turrets.Count; i++) Consider(turrets[i], pos, ref best, ref pick);
+            for (int i = 0; i < yards.Count; i++) Consider(yards[i], pos, ref best, ref pick);
             return pick;
         }
 
@@ -215,6 +327,7 @@ namespace Yonkers
             ConsiderHeal(command, pos, reach, ref bestScore, ref pick);
             for (int i = 0; i < walls.Count; i++) ConsiderHeal(walls[i], pos, reach, ref bestScore, ref pick);
             for (int i = 0; i < turrets.Count; i++) ConsiderHeal(turrets[i], pos, reach, ref bestScore, ref pick);
+            for (int i = 0; i < yards.Count; i++) ConsiderHeal(yards[i], pos, reach, ref bestScore, ref pick);
             return pick;
         }
 
@@ -224,6 +337,7 @@ namespace Yonkers
             Occupy(command);
             for (int i = 0; i < walls.Count; i++) Occupy(walls[i]);
             for (int i = 0; i < turrets.Count; i++) Occupy(turrets[i]);
+            for (int i = 0; i < yards.Count; i++) Occupy(yards[i]);
         }
 
         void Update()
@@ -233,6 +347,8 @@ namespace Yonkers
             float dt = Time.deltaTime;
             float mul = GameRoot.I.damageMul;
             for (int i = 0; i < turrets.Count; i++) TickTurret(turrets[i], dt, mul);
+            if (command != null && command.producer != ProducerKind.None) TickProducer(command, dt);
+            for (int i = 0; i < yards.Count; i++) TickProducer(yards[i], dt);
         }
 
         void LateUpdate()
@@ -273,9 +389,14 @@ namespace Yonkers
 
         CommandPost CreatePost()
         {
+            int faction = FactionCatalog.Active();
+            Mesh postMesh = ProcMesh.BarracksMesh();
+            if (FactionCatalog.Role(faction) == FactionRole.Air) postMesh = ProcMesh.AirportMesh();
+            else if (FactionCatalog.Role(faction) == FactionRole.Ground) postMesh = ProcMesh.PlantMesh();
             var post = Make<CommandPost>("Command Post", GameConfig.CpX, GameConfig.CpZ, GameConfig.CpW, GameConfig.CpH,
-                GameConfig.CpHp, ProcMesh.SupportMesh(), ProcMesh.Olive(), 0f);
+                GameConfig.CpHp, postMesh, ProcMesh.MakeLit(FactionCatalog.Color(faction), 0.12f, 0.2f), 0f);
             post.cost = 0;
+            post.producer = FactionCatalog.Role(faction) == FactionRole.Air ? ProducerKind.Airport : ProducerKind.None;
             post.health.Died += () => { if (GameRoot.I != null) GameRoot.I.EndRun(false); };
             post.health.Damaged += OnCpDamaged;
             var antenna = ProcMesh.Visual(ProcMesh.CubeMesh(), ProcMesh.Metal(), post.transform, new Vector3(0.2f, 2.1f, -0.2f), 1f);
@@ -331,6 +452,7 @@ namespace Yonkers
                 Destroy(transform.GetChild(i).gameObject);
             walls.Clear();
             turrets.Clear();
+            yards.Clear();
             command = null;
             factionFlag = null;
             Init(next);
@@ -351,9 +473,89 @@ namespace Yonkers
                         board.blocked[board.Index(s.cellX + dx, s.cellZ + dz)] = true;
         }
 
+        void TickProducer(Structure yard, float dt)
+        {
+            if (yard == null || !yard.gameObject.activeSelf || yard.health == null || yard.health.current <= 0f) return;
+            if (yard.producer == ProducerKind.Plant) TickPlant(yard, dt);
+            else TickQueue(yard, dt);
+        }
+
+        void TickPlant(Structure yard, float dt)
+        {
+            int faction = FactionCatalog.Active();
+            UnitKind next = yard.plantStep % 2 == 0 ? UnitKind.Tank : UnitKind.Artillery;
+            if (yard.queue.Count == 0)
+            {
+                if (GameRoot.I == null || GameRoot.I.army == null) return;
+                int cost = FactionCatalog.Cost(faction, next);
+                if (GameRoot.I.supplies < cost) return;
+                if (GameRoot.I.army.Count(next) + Pending(next) >= FactionCatalog.Cap(faction, next)) return;
+                GameRoot.I.supplies -= cost;
+                yard.queue.Add(next);
+                yard.train = 0f;
+            }
+            yard.train += dt;
+            if (yard.train < FactionCatalog.TrainTime(faction, next)) return;
+            if (!Launch(yard, next)) return;
+            yard.queue.Clear();
+            yard.train = 0f;
+            yard.plantStep++;
+        }
+
+        void TickQueue(Structure yard, float dt)
+        {
+            if (yard.queue.Count == 0)
+            {
+                yard.train = 0f;
+                return;
+            }
+            UnitKind kind = yard.queue[0];
+            yard.train += dt;
+            if (yard.train < FactionCatalog.TrainTime(FactionCatalog.Active(), kind)) return;
+            if (!Launch(yard, kind)) return;
+            yard.queue.RemoveAt(0);
+            yard.train = 0f;
+        }
+
+        bool Launch(Structure yard, UnitKind kind)
+        {
+            if (GameRoot.I == null || GameRoot.I.army == null) return false;
+            if (FactionCatalog.Flies(kind))
+                return GameRoot.I.army.Deploy(kind, yard.cellX, yard.cellZ);
+            int x, z;
+            if (!FindPad(yard, out x, out z)) return false;
+            return GameRoot.I.army.Deploy(kind, x, z);
+        }
+
+        bool FindPad(Structure yard, out int x, out int z)
+        {
+            x = yard.cellX;
+            z = yard.cellZ;
+            for (int r = 1; r <= 3; r++)
+            {
+                for (int dz = -r; dz <= r; dz++)
+                {
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        if (dx == 0 && dz == 0) continue;
+                        int cx = yard.cellX + dx;
+                        int cz = yard.cellZ + dz;
+                        if (Contains(yard, cx, cz)) continue;
+                        if (board == null || !board.WalkableCell(cx, cz) || board.IsWater(cx, cz)) continue;
+                        if (GameRoot.I.army != null && !GameRoot.I.army.CellFree(cx, cz)) continue;
+                        x = cx;
+                        z = cz;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         void OnDestroyed(Structure s)
         {
             if (s != null) s.gameObject.SetActive(false);
+            if (GameRoot.I != null && s != null && GameRoot.I.selected == s) GameRoot.I.selected = null;
             if (GameRoot.I != null && GameRoot.I.fx != null && s != null)
                 GameRoot.I.fx.Puff(s.transform.position, new Color(0.45f, 0.4f, 0.32f, 0.8f));
             Touch();

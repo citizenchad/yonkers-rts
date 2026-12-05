@@ -4,7 +4,19 @@ namespace Yonkers
     {
         Rifle = 0,
         Tank = 1,
-        Support = 2
+        Support = 2,
+        Scout = 3,
+        Gunship = 4,
+        Fighter = 5,
+        Artillery = 6
+    }
+
+    public enum ProducerKind
+    {
+        None = 0,
+        Airport = 1,
+        Barracks = 2,
+        Plant = 3
     }
 
     public enum ZombieKind
@@ -25,7 +37,11 @@ namespace Yonkers
         Cannon = 6,
         Hold = 7,
         Raise = 8,
-        Lower = 9
+        Lower = 9,
+        Upgrade = 10,
+        Airport = 11,
+        Barracks = 12,
+        Plant = 13
     }
 
     public enum RunPhase

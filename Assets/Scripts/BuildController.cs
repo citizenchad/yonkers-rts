@@ -46,19 +46,24 @@ namespace Yonkers
                 return;
             }
 
+            int faction = FactionCatalog.Active();
             if (Input.GetKeyDown(KeyCode.Q)) mode = BuildMode.Wall;
             if (Input.GetKeyDown(KeyCode.E)) mode = BuildMode.Turret;
-            if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) mode = BuildMode.Cannon;
+            if ((Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) && FactionCatalog.AllowsCannon(faction)) mode = BuildMode.Cannon;
+            if (Input.GetKeyDown(KeyCode.U)) mode = BuildMode.Upgrade;
+            if (Input.GetKeyDown(KeyCode.B) && FactionCatalog.Allows(faction, ProducerKind.Barracks)) mode = BuildMode.Barracks;
+            if (Input.GetKeyDown(KeyCode.Y) && FactionCatalog.Allows(faction, ProducerKind.Airport)) mode = BuildMode.Airport;
+            if (Input.GetKeyDown(KeyCode.P) && FactionCatalog.Allows(faction, ProducerKind.Plant)) mode = BuildMode.Plant;
             if (Input.GetKeyDown(KeyCode.H)) mode = BuildMode.Hold;
-            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) mode = BuildMode.Rifle;
-            if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) mode = BuildMode.Tank;
-            if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) mode = BuildMode.Support;
             if (Input.GetKeyDown(KeyCode.R)) mode = BuildMode.Raise;
             if (Input.GetKeyDown(KeyCode.T)) mode = BuildMode.Lower;
+            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) QueueHotkey(0);
+            if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) QueueHotkey(1);
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
             {
                 mode = BuildMode.None;
                 dragging = false;
+                if (GameRoot.I != null) GameRoot.I.selected = null;
             }
 
             int x, z;
@@ -68,6 +73,21 @@ namespace Yonkers
             {
                 int refund;
                 if (defenses.TrySell(x, z, out refund)) GameRoot.I.supplies += refund;
+            }
+
+            if (Input.GetMouseButtonDown(0) && hit && !overHud && mode != BuildMode.Wall)
+            {
+                Structure pad = defenses.At(x, z);
+                if (pad != null && pad.producer != ProducerKind.None)
+                {
+                    GameRoot.I.Select(pad);
+                    mode = BuildMode.None;
+                    dragging = false;
+                    ghost.SetActive(false);
+                    if (ring != null) ring.enabled = false;
+                    return;
+                }
+                if (mode == BuildMode.None && GameRoot.I != null) GameRoot.I.selected = null;
             }
 
             if (mode == BuildMode.None || !hit)
@@ -106,12 +126,34 @@ namespace Yonkers
         {
             if (mode == BuildMode.Hold) return army.CanHold(x, z) && army.Any();
             if (mode == BuildMode.Raise || mode == BuildMode.Lower) return CanShape(x, z);
+            if (mode == BuildMode.Upgrade) return CanUpgrade(x, z);
             if (mode == BuildMode.Wall || mode == BuildMode.Turret || mode == BuildMode.Cannon) return defenses.CanOccupy(x, z);
-            if (!board.InBuildZone(x, z) || defenses.At(x, z) != null || !army.CellFree(x, z)) return false;
-            if (mode == BuildMode.Rifle) return army.CanSpawn(UnitKind.Rifle);
-            if (mode == BuildMode.Tank) return army.CanSpawn(UnitKind.Tank);
-            if (mode == BuildMode.Support) return army.CanSpawn(UnitKind.Support);
+            if (mode == BuildMode.Airport) return defenses.CanPlaceProducer(ProducerKind.Airport, x, z);
+            if (mode == BuildMode.Barracks) return defenses.CanPlaceProducer(ProducerKind.Barracks, x, z);
+            if (mode == BuildMode.Plant) return defenses.CanPlaceProducer(ProducerKind.Plant, x, z);
             return false;
+        }
+
+        bool CanUpgrade(int x, int z)
+        {
+            Wall wall = defenses.At(x, z) as Wall;
+            if (wall == null) return false;
+            int faction = FactionCatalog.Active();
+            return wall.tier < FactionCatalog.MaxWallTier(faction) && GameRoot.I.supplies >= FactionCatalog.UpgradeCost(faction);
+        }
+
+        void QueueHotkey(int slot)
+        {
+            if (GameRoot.I == null || GameRoot.I.selected == null) return;
+            int faction = FactionCatalog.Active();
+            ProducerKind producer = GameRoot.I.selected.producer;
+            if (producer == ProducerKind.Barracks && slot == 0) GameRoot.I.Enqueue(UnitKind.Rifle);
+            else if (producer == ProducerKind.Airport && FactionCatalog.Role(faction) == FactionRole.Air)
+            {
+                if (slot == 0) GameRoot.I.Enqueue(UnitKind.Scout);
+                if (slot == 1) GameRoot.I.Enqueue(UnitKind.Gunship);
+            }
+            else if (producer == ProducerKind.Airport && slot == 0) GameRoot.I.Enqueue(UnitKind.Fighter);
         }
 
         bool CanShape(int x, int z)
@@ -138,27 +180,44 @@ namespace Yonkers
                 army.SetHold(x, z);
                 return;
             }
+            if (mode == BuildMode.Upgrade)
+            {
+                Wall wall = defenses.At(x, z) as Wall;
+                int upgradeCost = FactionCatalog.UpgradeCost(FactionCatalog.Active());
+                if (wall == null || GameRoot.I.supplies < upgradeCost) return;
+                if (!defenses.UpgradeWall(wall)) return;
+                GameRoot.I.supplies -= upgradeCost;
+                return;
+            }
             if (mode == BuildMode.Turret)
             {
-                if (GameRoot.I.supplies < GameConfig.TurretCost) return;
+                float hp, range, damage, interval;
+                int cost;
+                FactionCatalog.TurretStats(FactionCatalog.Active(), out hp, out range, out damage, out interval, out cost);
+                if (GameRoot.I.supplies < cost) return;
                 if (!defenses.PlaceTurret(x, z)) return;
-                GameRoot.I.supplies -= GameConfig.TurretCost;
+                GameRoot.I.supplies -= cost;
                 return;
             }
             if (mode == BuildMode.Cannon)
             {
-                if (GameRoot.I.supplies < GameConfig.CannonCost) return;
+                float hp, range, damage, interval;
+                int cost;
+                FactionCatalog.CannonStats(FactionCatalog.Active(), out hp, out range, out damage, out interval, out cost);
+                if (GameRoot.I.supplies < cost) return;
                 if (!defenses.PlaceCannon(x, z)) return;
-                GameRoot.I.supplies -= GameConfig.CannonCost;
+                GameRoot.I.supplies -= cost;
                 return;
             }
-            UnitKind kind = mode == BuildMode.Tank ? UnitKind.Tank : mode == BuildMode.Support ? UnitKind.Support : UnitKind.Rifle;
-            float hp, range, damage, interval;
-            int cost;
-            GameConfig.UnitStats(kind, out hp, out range, out damage, out interval, out cost);
-            if (GameRoot.I.supplies < cost) return;
-            if (!army.Spawn(kind, x, z)) return;
-            GameRoot.I.supplies -= cost;
+            ProducerKind kind = ProducerKind.None;
+            if (mode == BuildMode.Airport) kind = ProducerKind.Airport;
+            else if (mode == BuildMode.Barracks) kind = ProducerKind.Barracks;
+            else if (mode == BuildMode.Plant) kind = ProducerKind.Plant;
+            if (kind == ProducerKind.None) return;
+            int padCost = FactionCatalog.ProducerCost(FactionCatalog.Active(), kind);
+            if (GameRoot.I.supplies < padCost) return;
+            if (!defenses.PlaceProducer(kind, x, z)) return;
+            GameRoot.I.supplies -= padCost;
         }
 
         void PlaceLine(int x0, int z0, int x1, int z1)
@@ -171,9 +230,10 @@ namespace Yonkers
             int z = z0;
             for (int n = 0; n < 24; n++)
             {
-                if (defenses.CanOccupy(x, z) && GameRoot.I.supplies >= GameConfig.WallCost && defenses.WallCount < 70)
+                int wallCost = FactionCatalog.WallCost(FactionCatalog.Active());
+                if (defenses.CanOccupy(x, z) && GameRoot.I.supplies >= wallCost && defenses.WallCount < 70)
                 {
-                    if (defenses.PlaceWall(x, z, false)) GameRoot.I.supplies -= GameConfig.WallCost;
+                    if (defenses.PlaceWall(x, z, false)) GameRoot.I.supplies -= wallCost;
                 }
                 if (x == x1 && z == z1) break;
                 x += stepX;
@@ -186,8 +246,15 @@ namespace Yonkers
             ghost.SetActive(true);
             Vector3 pos = board.Center(x, z);
             pos.y = board.SurfaceY(x, z) + 0.45f;
+            bool pad = mode == BuildMode.Airport || mode == BuildMode.Barracks || mode == BuildMode.Plant;
+            if (pad)
+            {
+                pos.x += 0.5f;
+                pos.z += 0.5f;
+                pos.y = board.SurfaceY(x, z) + 0.2f;
+            }
             ghost.transform.position = pos;
-            if (mode == BuildMode.Tank) ghost.transform.localScale = new Vector3(1.2f, 0.7f, 1.6f);
+            if (pad) ghost.transform.localScale = new Vector3(2f, 0.2f, 2f);
             else if (mode == BuildMode.Cannon) ghost.transform.localScale = new Vector3(1.15f, 0.55f, 1.35f);
             else if (mode == BuildMode.Hold) ghost.transform.localScale = new Vector3(0.85f, 0.08f, 0.85f);
             else ghost.transform.localScale = Vector3.one * 0.9f;

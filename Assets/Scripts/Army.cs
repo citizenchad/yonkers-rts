@@ -17,6 +17,7 @@ namespace Yonkers
         public float dust;
         public Vector3 hold;
         public Vector3 aidPoint;
+        public bool flying;
         public ZombieAgent target;
         public Army army;
 
@@ -96,17 +97,19 @@ namespace Yonkers
         {
             if (cooldown > 0f || target == null) return;
             cooldown = interval;
-            float mul = kind == UnitKind.Rifle && GameRoot.I != null ? GameRoot.I.damageMul : 1f;
-            if (kind == UnitKind.Tank)
+            float mul = FactionCatalog.UsesGunnery(kind) && GameRoot.I != null ? GameRoot.I.damageMul : 1f;
+            if (FactionCatalog.Splashes(kind))
             {
-                army.horde.DamageRadius(target.transform.position, 1.7f, damage);
+                float radius = kind == UnitKind.Artillery ? 1.4f : 1.7f;
+                army.horde.DamageRadius(target.transform.position, radius, damage * mul);
                 if (GameRoot.I != null && GameRoot.I.fx != null)
                     GameRoot.I.fx.Explosion(target.transform.position);
             }
             else target.Hit(damage * mul);
             if (GameRoot.I != null && GameRoot.I.fx != null)
             {
-                Vector3 muzzle = transform.position + transform.forward * 0.6f + Vector3.up * 1.1f;
+                float muzzleY = flying ? 0.2f : 1.1f;
+                Vector3 muzzle = transform.position + transform.forward * 0.6f + Vector3.up * muzzleY;
                 GameRoot.I.fx.Tracer(muzzle, target.transform.position + Vector3.up * 0.8f);
             }
         }
@@ -154,8 +157,9 @@ namespace Yonkers
             int nx, nz;
             int ox, oz;
             if (!army.board.WorldToCell(pos, out ox, out oz)) return false;
-            if (!army.board.WorldToCell(next, out nx, out nz) || !army.board.CanStep(ox, oz, nx, nz)) return false;
-            next.y = army.board.SurfaceY(nx, nz);
+            if (!army.board.WorldToCell(next, out nx, out nz)) return false;
+            if (!flying && !army.board.CanStep(ox, oz, nx, nz)) return false;
+            next.y = army.board.SurfaceY(nx, nz) + (flying ? 3.4f : 0f);
             transform.position = next;
             return true;
         }
@@ -193,9 +197,7 @@ namespace Yonkers
 
         public bool CanSpawn(UnitKind kind)
         {
-            if (kind == UnitKind.Tank) return Count(kind) < 6;
-            if (kind == UnitKind.Support) return Count(kind) < 6;
-            return Count(kind) < 24;
+            return Count(kind) < FactionCatalog.Cap(FactionCatalog.Active(), kind);
         }
 
         public bool Any()
@@ -275,43 +277,62 @@ namespace Yonkers
             return true;
         }
 
-        public bool Spawn(UnitKind kind, int x, int z)
+        public bool Deploy(UnitKind kind, int x, int z)
         {
-            if (board == null || !board.InBuildZone(x, z) || !CellFree(x, z) || !CanSpawn(kind)) return false;
-            float hp, range, damage, interval;
-            int cost;
-            GameConfig.UnitStats(kind, out hp, out range, out damage, out interval, out cost);
-            bool alt = Random.value > 0.5f;
-            Mesh mesh = alt ? ProcMesh.RifleMeshB() : ProcMesh.RifleMesh();
-            Material mat = ProcMesh.Olive();
-            float y = 0f;
-            if (kind == UnitKind.Tank) { mesh = alt ? ProcMesh.TankMeshB() : ProcMesh.TankMesh(); mat = ProcMesh.OliveDark(); }
-            else if (kind == UnitKind.Support) mesh = ProcMesh.SupportMesh();
+            bool fly = FactionCatalog.Flies(kind);
+            if (board == null || !CanSpawn(kind)) return false;
+            if (!fly && (!board.WalkableCell(x, z) || !CellFree(x, z))) return false;
+            if (fly && !board.InBounds(x, z)) return false;
+            int faction = FactionCatalog.Active();
+            float hp, range, damage, interval, speed, leash, train;
+            int cost, cap;
+            FactionCatalog.UnitStats(faction, kind, out hp, out range, out damage, out interval, out cost, out speed, out leash, out train, out cap);
+            Mesh mesh = MeshFor(kind);
+            bool heavy = kind == UnitKind.Tank || kind == UnitKind.Artillery;
+            Material mat = ProcMesh.MakeLit(heavy ? FactionCatalog.Dark(faction) : FactionCatalog.Color(faction), 0.2f, 0.25f);
             var go = new GameObject(kind.ToString());
             go.transform.SetParent(transform, false);
             Vector3 pos = board.Center(x, z);
-            pos.y = board.SurfaceY(x, z);
-            pos.x += Random.Range(-0.15f, 0.15f);
-            pos.z += Random.Range(-0.15f, 0.15f);
+            if (fly)
+            {
+                pos.x = (x + 1f) * GameConfig.Cell;
+                pos.z = (z + 1f) * GameConfig.Cell;
+            }
+            pos.y = board.SurfaceY(x, z) + (fly ? 3.4f : 0f);
+            if (!fly)
+            {
+                pos.x += Random.Range(-0.12f, 0.12f);
+                pos.z += Random.Range(-0.12f, 0.12f);
+            }
             go.transform.position = pos;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
             var soldier = go.AddComponent<Soldier>();
             soldier.kind = kind;
+            soldier.flying = fly;
             soldier.health = go.AddComponent<Health>();
             soldier.health.Init(hp);
             soldier.range = range;
             soldier.damage = damage;
             soldier.interval = interval;
-            float moveSpeed, leash;
-            GameConfig.MoveStats(kind, out moveSpeed, out leash);
-            soldier.speed = moveSpeed;
+            soldier.speed = speed;
             soldier.leash = leash;
             soldier.hold = pos;
             soldier.aidPoint = pos;
             soldier.army = this;
-            ProcMesh.Visual(mesh, mat, go.transform, new Vector3(0f, y, 0f), 1f);
+            ProcMesh.Visual(mesh, mat, go.transform, Vector3.zero, 1f);
             soldiers.Add(soldier);
             return true;
+        }
+
+        static Mesh MeshFor(UnitKind kind)
+        {
+            if (kind == UnitKind.Scout) return ProcMesh.ScoutMesh();
+            if (kind == UnitKind.Gunship) return ProcMesh.GunshipMesh();
+            if (kind == UnitKind.Fighter) return ProcMesh.FighterMesh();
+            if (kind == UnitKind.Artillery) return ProcMesh.ArtilleryMesh();
+            if (kind == UnitKind.Tank) return ProcMesh.TankMesh();
+            if (kind == UnitKind.Rifle && FactionCatalog.Role(FactionCatalog.Active()) == FactionRole.Ground) return ProcMesh.RifleMeshB();
+            if (kind == UnitKind.Rifle) return ProcMesh.RifleMesh();
+            return ProcMesh.SupportMesh();
         }
 
         public void Clear()
@@ -329,7 +350,7 @@ namespace Yonkers
             for (int i = 0; i < soldiers.Count; i++)
             {
                 Soldier s = soldiers[i];
-                if (s == null || s.health.current <= 0f) continue;
+                if (s == null || s.flying || s.health.current <= 0f) continue;
                 float dx = s.transform.position.x - pos.x;
                 float dz = s.transform.position.z - pos.z;
                 float d = dx * dx + dz * dz;

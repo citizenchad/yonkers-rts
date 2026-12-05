@@ -26,7 +26,8 @@ namespace Yonkers
             if (guiMouse.y < 132f * s) return true;
             if (guiMouse.y > Screen.height - 132f * s) return true;
             Rect drone = new Rect(Screen.width - 208f * s, Screen.height - 132f * s - 188f * s, 196f * s, 176f * s);
-            return drone.Contains(guiMouse);
+            if (drone.Contains(guiMouse)) return true;
+            return QueueRect(s).Contains(guiMouse);
         }
 
         void OnGUI()
@@ -91,18 +92,39 @@ namespace Yonkers
             Rect bottom = new Rect(0f, Screen.height - 124f * scale, Screen.width, 124f * scale);
             Panel(bottom);
             Label(new Rect(16f * scale, bottom.y + 10f * scale, 180f * scale, 28f * scale), "SUP " + Mathf.FloorToInt(root.supplies).ToString("000"), text);
-            Label(new Rect(16f * scale, bottom.y + 36f * scale, 230f * scale, 22f * scale), "Q wall   E gun   F cannon   H hold", small);
+            Label(new Rect(16f * scale, bottom.y + 36f * scale, 230f * scale, 22f * scale), "Click a pad to queue", small);
             Button(new Rect(16f * scale, bottom.y + 64f * scale, 100f * scale, 32f * scale), "RAISE", root.build != null && root.build.mode == BuildMode.Raise, delegate { root.build.mode = BuildMode.Raise; });
             Button(new Rect(122f * scale, bottom.y + 64f * scale, 100f * scale, 32f * scale), "LOWER", root.build != null && root.build.mode == BuildMode.Lower, delegate { root.build.mode = BuildMode.Lower; });
 
-            float bx = 250f * scale;
-            Button(new Rect(bx, bottom.y + 14f * scale, 110f * scale, 36f * scale), "WALL  8", root.build != null && root.build.mode == BuildMode.Wall, delegate { root.build.mode = BuildMode.Wall; });
-            Button(new Rect(bx + 116f * scale, bottom.y + 14f * scale, 120f * scale, 36f * scale), "GUN  40", root.build != null && root.build.mode == BuildMode.Turret, delegate { root.build.mode = BuildMode.Turret; });
-            Button(new Rect(bx + 242f * scale, bottom.y + 14f * scale, 140f * scale, 36f * scale), "CANNON  72", root.build != null && root.build.mode == BuildMode.Cannon, delegate { root.build.mode = BuildMode.Cannon; });
-            Button(new Rect(bx, bottom.y + 56f * scale, 110f * scale, 36f * scale), "RIFLE  16", root.build != null && root.build.mode == BuildMode.Rifle, delegate { root.build.mode = BuildMode.Rifle; });
-            Button(new Rect(bx + 116f * scale, bottom.y + 56f * scale, 110f * scale, 36f * scale), "TANK  64", root.build != null && root.build.mode == BuildMode.Tank, delegate { root.build.mode = BuildMode.Tank; });
-            Button(new Rect(bx + 232f * scale, bottom.y + 56f * scale, 130f * scale, 36f * scale), "SUPPORT  32", root.build != null && root.build.mode == BuildMode.Support, delegate { root.build.mode = BuildMode.Support; });
-            Button(new Rect(bx + 368f * scale, bottom.y + 56f * scale, 110f * scale, 36f * scale), "HOLD", root.build != null && root.build.mode == BuildMode.Hold, delegate { root.build.mode = BuildMode.Hold; });
+            int faction = root.meta != null ? FactionCatalog.Active() : 0;
+            float gunHp, gunRange, gunDamage, gunInterval;
+            int gunCost;
+            FactionCatalog.TurretStats(faction, out gunHp, out gunRange, out gunDamage, out gunInterval, out gunCost);
+            float x1 = 250f * scale;
+            float y1 = bottom.y + 14f * scale;
+            x1 = Tool(x1, y1, 108f, "WALL  " + FactionCatalog.WallCost(faction), root.build != null && root.build.mode == BuildMode.Wall, delegate { root.build.mode = BuildMode.Wall; });
+            x1 = Tool(x1, y1, 108f, "UPGR  " + FactionCatalog.UpgradeCost(faction), root.build != null && root.build.mode == BuildMode.Upgrade, delegate { root.build.mode = BuildMode.Upgrade; });
+            x1 = Tool(x1, y1, 108f, "GUN  " + gunCost, root.build != null && root.build.mode == BuildMode.Turret, delegate { root.build.mode = BuildMode.Turret; });
+            if (FactionCatalog.AllowsCannon(faction))
+            {
+                float cannonHp, cannonRange, cannonDamage, cannonInterval;
+                int cannonCost;
+                FactionCatalog.CannonStats(faction, out cannonHp, out cannonRange, out cannonDamage, out cannonInterval, out cannonCost);
+                x1 = Tool(x1, y1, 124f, "CANNON  " + cannonCost, root.build != null && root.build.mode == BuildMode.Cannon, delegate { root.build.mode = BuildMode.Cannon; });
+            }
+            float x2 = 250f * scale;
+            float y2 = bottom.y + 56f * scale;
+            if (FactionCatalog.Allows(faction, ProducerKind.Barracks))
+                x2 = Tool(x2, y2, 150f, "BARRACKS  " + FactionCatalog.ProducerCost(faction, ProducerKind.Barracks), root.build != null && root.build.mode == BuildMode.Barracks, delegate { root.build.mode = BuildMode.Barracks; });
+            if (FactionCatalog.Allows(faction, ProducerKind.Airport))
+            {
+                string airName = FactionCatalog.ProducerName(faction, ProducerKind.Airport);
+                x2 = Tool(x2, y2, 150f, airName + "  " + FactionCatalog.ProducerCost(faction, ProducerKind.Airport), root.build != null && root.build.mode == BuildMode.Airport, delegate { root.build.mode = BuildMode.Airport; });
+            }
+            if (FactionCatalog.Allows(faction, ProducerKind.Plant))
+                x2 = Tool(x2, y2, 130f, "PLANT  " + FactionCatalog.ProducerCost(faction, ProducerKind.Plant), root.build != null && root.build.mode == BuildMode.Plant, delegate { root.build.mode = BuildMode.Plant; });
+            Tool(x2, y2, 100f, "HOLD", root.build != null && root.build.mode == BuildMode.Hold, delegate { root.build.mode = BuildMode.Hold; });
+            DrawQueue(root);
 
             Rect drone = new Rect(Screen.width - 208f * scale, Screen.height - 124f * scale - 188f * scale, 196f * scale, 176f * scale);
             Panel(drone);
@@ -156,14 +178,14 @@ namespace Yonkers
             string guns = meta.gunneryRank >= 3 ? "GUNNERY DRILLS   MAX" : "GUNNERY DRILLS   " + meta.gunneryRank + "/3    " + gunCost + " SCRAP";
             if (Button(new Rect(card.x + 24f * scale, card.y + 246f * scale, card.width - 48f * scale, 54f * scale), guns, false, null))
                 root.BuyGunnery();
-            Label(new Rect(card.x + 24f * scale, card.y + 304f * scale, card.width - 40f, 20f * scale), "+15% rifle, gun, and cannon damage per rank", small);
+            Label(new Rect(card.x + 24f * scale, card.y + 304f * scale, card.width - 40f, 20f * scale), "+15% rifle, plane, gun, and cannon damage", small);
 
             if (Button(new Rect(card.x + 24f * scale, card.y + 340f * scale, card.width - 48f * scale, 48f * scale), "DEPLOY", true, null))
                 root.StartRun();
             if (Button(new Rect(card.x + 24f * scale, card.y + 396f * scale, card.width - 48f * scale, 36f * scale), "MAIN MENU", false, null))
                 root.OpenMain();
             Label(new Rect(card.x + 24f * scale, card.y + 440f * scale, card.width - 40f, 60f * scale),
-                "Seal the yard. H sets a hold. Space calls the next wave.\nM mutes. Keep the post alive for 5 waves.", small);
+                "Build a pad, then click it to queue units.\nH sets a hold. Space starts the wave.", small);
         }
 
         void DrawSplash()
@@ -229,7 +251,7 @@ namespace Yonkers
             {
                 int index = i;
                 Rect row = new Rect(card.x + 28f * scale, card.y + 104f * scale + i * 96f * scale, card.width - 56f * scale, 44f * scale);
-                if (Button(row, FactionCatalog.Name(i), false, null))
+                if (Button(row, FactionCatalog.Name(i) + "   " + FactionCatalog.RoleName(i), false, null))
                     root.ChooseFaction(index);
                 Fill(new Rect(row.x + 6f * scale, row.y + 8f * scale, 8f * scale, row.height - 16f * scale), FactionCatalog.Color(i));
                 small.alignment = TextAnchor.MiddleCenter;
@@ -313,6 +335,59 @@ namespace Yonkers
             small.alignment = TextAnchor.UpperLeft;
             if (Button(new Rect(card.x + 24f * scale, card.y + 180f * scale, card.width - 48f * scale, 48f * scale), "RETURN", true, null))
                 root.ReturnToMenu();
+        }
+
+        static Rect QueueRect(float s)
+        {
+            if (GameRoot.I == null || GameRoot.I.selected == null || GameRoot.I.selected.producer == ProducerKind.None)
+                return new Rect(0f, 0f, 0f, 0f);
+            return new Rect(250f * s, Screen.height - 124f * s - 176f * s, 340f * s, 164f * s);
+        }
+
+        float Tool(float x, float y, float w, string label, bool on, System.Action action)
+        {
+            Button(new Rect(x, y, w * scale, 36f * scale), label, on, action);
+            return x + (w + 6f) * scale;
+        }
+
+        void DrawQueue(GameRoot root)
+        {
+            if (root.selected == null || root.selected.producer == ProducerKind.None) return;
+            Rect card = QueueRect(scale);
+            Panel(card);
+            int faction = FactionCatalog.Active();
+            bool basePad = root.defenses != null && root.selected == root.defenses.command;
+            string title = basePad ? "BASE FLIGHT" : FactionCatalog.ProducerName(faction, root.selected.producer);
+            Label(new Rect(card.x + 12f * scale, card.y + 8f * scale, card.width - 20f, 22f * scale), title, text);
+            if (root.selected.producer == ProducerKind.Plant)
+            {
+                UnitKind next = root.selected.plantStep % 2 == 0 ? UnitKind.Tank : UnitKind.Artillery;
+                string state = root.selected.queue.Count == 0 ? "WAITING ON SUPPLIES" : "BUILDING " + FactionCatalog.UnitName(next);
+                Label(new Rect(card.x + 12f * scale, card.y + 40f * scale, card.width - 20f, 22f * scale), state, small);
+                Label(new Rect(card.x + 12f * scale, card.y + 68f * scale, card.width - 20f, 40f * scale), "Spawns tanks and guns on its own.", small);
+                return;
+            }
+            float bx = card.x + 12f * scale;
+            float by = card.y + 40f * scale;
+            if (FactionCatalog.Accepts(faction, root.selected.producer, UnitKind.Rifle))
+                bx = Tool(bx, by, 120f, "RIFLE  " + FactionCatalog.Cost(faction, UnitKind.Rifle), false, delegate { root.Enqueue(UnitKind.Rifle); });
+            if (FactionCatalog.Accepts(faction, root.selected.producer, UnitKind.Scout))
+                bx = Tool(bx, by, 120f, "SCOUT  " + FactionCatalog.Cost(faction, UnitKind.Scout), false, delegate { root.Enqueue(UnitKind.Scout); });
+            if (FactionCatalog.Accepts(faction, root.selected.producer, UnitKind.Gunship))
+                bx = Tool(bx, by, 140f, "GUNSHIP  " + FactionCatalog.Cost(faction, UnitKind.Gunship), false, delegate { root.Enqueue(UnitKind.Gunship); });
+            if (FactionCatalog.Accepts(faction, root.selected.producer, UnitKind.Fighter))
+                bx = Tool(bx, by, 130f, "FIGHTER  " + FactionCatalog.Cost(faction, UnitKind.Fighter), false, delegate { root.Enqueue(UnitKind.Fighter); });
+            string line = "IN LINE  " + root.selected.queue.Count;
+            if (root.selected.queue.Count > 0)
+            {
+                float need = FactionCatalog.TrainTime(faction, root.selected.queue[0]);
+                float left = Mathf.Max(0f, need - root.selected.train);
+                line += "    " + FactionCatalog.UnitName(root.selected.queue[0]) + "  " + Mathf.CeilToInt(left) + "s";
+            }
+            string hint = root.selected.producer == ProducerKind.Airport
+                ? "Planes launch on their own."
+                : "Soldiers step out of the barracks.";
+            Label(new Rect(card.x + 12f * scale, card.y + 88f * scale, card.width - 20f, 48f * scale), line + "\n" + hint, small);
         }
 
         bool Button(Rect rect, string label, bool on, System.Action action)
