@@ -104,6 +104,24 @@ namespace Yonkers
             Play(boom, 0.45f, Random.Range(0.7f, 0.95f));
         }
 
+        public void Boom(Vector3 pos)
+        {
+            var ps = booms[boomCursor++ % booms.Length];
+            ps.transform.position = pos + Vector3.up * 0.4f;
+            var main = ps.main;
+            main.startColor = new Color(1f, 0.62f, 0.28f, 0.95f);
+            ps.Clear();
+            ps.Play();
+            Puff(pos, new Color(0.22f, 0.2f, 0.18f, 0.75f));
+            if (flash != null)
+            {
+                flash.transform.position = pos + Vector3.up * 1.2f;
+                flash.intensity = 3.2f;
+            }
+            if (GameRoot.I != null && GameRoot.I.cam != null) GameRoot.I.cam.Shake(0.035f);
+            Play(boom, 0.28f, Random.Range(0.55f, 0.75f));
+        }
+
         public void Tracer(Vector3 from, Vector3 to)
         {
             int i = tracerCursor++ % tracers.Length;
@@ -147,7 +165,18 @@ namespace Yonkers
             emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.15f;
+            shape.radius = 0.2f;
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.25f, 0.22f, 0.2f), 1f) },
+                new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) }
+            );
+            color.color = gradient;
+            var sizeOver = ps.sizeOverLifetime;
+            sizeOver.enabled = true;
+            sizeOver.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.35f, 1f, 1.5f));
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             return ps;
         }

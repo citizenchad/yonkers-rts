@@ -8,10 +8,16 @@ namespace Yonkers
         static Mesh cube;
         static Mesh cylinder;
         static Mesh zombie;
+        static Mesh zombieB;
+        static Mesh runner;
+        static Mesh brute;
         static Mesh wall;
         static Mesh turret;
+        static Mesh cannon;
         static Mesh rifle;
+        static Mesh rifleB;
         static Mesh tank;
+        static Mesh tankB;
         static Mesh support;
         static Material concrete;
         static Material olive;
@@ -108,6 +114,52 @@ namespace Yonkers
             return zombie;
         }
 
+        public static Mesh ZombieMeshB()
+        {
+            if (zombieB != null) return zombieB;
+            zombieB = Combine(
+                Part(new Vector3(-0.12f, 0.42f, 0f), new Vector3(0.14f, 0.78f, 0.14f), Quaternion.identity),
+                Part(new Vector3(0.12f, 0.36f, 0.04f), new Vector3(0.14f, 0.62f, 0.14f), Quaternion.Euler(0f, 0f, 8f)),
+                Part(new Vector3(0f, 1.02f, 0.02f), new Vector3(0.38f, 0.55f, 0.22f), Quaternion.Euler(8f, 0f, 0f)),
+                Part(new Vector3(0.04f, 1.4f, 0.08f), new Vector3(0.22f, 0.22f, 0.22f), Quaternion.identity),
+                Part(new Vector3(-0.28f, 0.9f, 0.28f), new Vector3(0.1f, 0.48f, 0.1f), Quaternion.Euler(80f, 10f, 24f)),
+                Part(new Vector3(0.24f, 0.85f, 0.05f), new Vector3(0.1f, 0.5f, 0.1f), Quaternion.Euler(20f, 0f, -30f))
+            );
+            zombieB.name = "ZombieB";
+            return zombieB;
+        }
+
+        public static Mesh RunnerMesh()
+        {
+            if (runner != null) return runner;
+            var lean = Quaternion.Euler(28f, 0f, 0f);
+            runner = Combine(
+                Part(new Vector3(-0.08f, 0.42f, 0.08f), new Vector3(0.12f, 0.78f, 0.12f), Quaternion.Euler(-18f, 0f, 0f)),
+                Part(new Vector3(0.08f, 0.42f, -0.02f), new Vector3(0.12f, 0.78f, 0.12f), Quaternion.Euler(16f, 0f, 0f)),
+                Part(new Vector3(0f, 1.05f, 0.16f), new Vector3(0.28f, 0.48f, 0.18f), lean),
+                Part(new Vector3(0f, 1.38f, 0.32f), new Vector3(0.18f, 0.18f, 0.2f), lean),
+                Part(new Vector3(-0.2f, 1.0f, 0.34f), new Vector3(0.08f, 0.4f, 0.08f), Quaternion.Euler(60f, 0f, 20f)),
+                Part(new Vector3(0.2f, 1.0f, 0.34f), new Vector3(0.08f, 0.4f, 0.08f), Quaternion.Euler(60f, 0f, -20f))
+            );
+            runner.name = "Runner";
+            return runner;
+        }
+
+        public static Mesh BruteMesh()
+        {
+            if (brute != null) return brute;
+            brute = Combine(
+                Part(new Vector3(-0.16f, 0.4f, 0f), new Vector3(0.22f, 0.72f, 0.22f), Quaternion.identity),
+                Part(new Vector3(0.16f, 0.4f, 0f), new Vector3(0.22f, 0.72f, 0.22f), Quaternion.identity),
+                Part(new Vector3(0f, 1.05f, 0.04f), new Vector3(0.7f, 0.62f, 0.36f), Quaternion.identity),
+                Part(new Vector3(0f, 1.5f, 0.08f), new Vector3(0.32f, 0.28f, 0.3f), Quaternion.identity),
+                Part(new Vector3(-0.42f, 1.0f, 0.16f), new Vector3(0.18f, 0.55f, 0.18f), Quaternion.Euler(30f, 0f, 16f)),
+                Part(new Vector3(0.42f, 1.0f, 0.16f), new Vector3(0.18f, 0.55f, 0.18f), Quaternion.Euler(30f, 0f, -16f))
+            );
+            brute.name = "Brute";
+            return brute;
+        }
+
         public static Mesh WallMesh()
         {
             if (wall != null) return wall;
@@ -131,6 +183,20 @@ namespace Yonkers
             return turret;
         }
 
+        public static Mesh CannonMesh()
+        {
+            if (cannon != null) return cannon;
+            cannon = Combine(
+                Part(new Vector3(0f, 0.22f, 0f), new Vector3(1.05f, 0.28f, 1.15f), Quaternion.identity),
+                Part(new Vector3(-0.38f, 0.32f, 0f), new Vector3(0.16f, 0.28f, 1.05f), Quaternion.identity),
+                Part(new Vector3(0.38f, 0.32f, 0f), new Vector3(0.16f, 0.28f, 1.05f), Quaternion.identity),
+                Part(new Vector3(0f, 0.62f, -0.05f), new Vector3(0.55f, 0.4f, 0.7f), Quaternion.identity),
+                Part(new Vector3(0f, 0.72f, 0.72f), new Vector3(0.16f, 0.16f, 1.35f), Quaternion.identity)
+            );
+            cannon.name = "Cannon";
+            return cannon;
+        }
+
         public static Mesh RifleMesh()
         {
             if (rifle != null) return rifle;
@@ -141,6 +207,20 @@ namespace Yonkers
             );
             rifle.name = "Rifle";
             return rifle;
+        }
+
+        public static Mesh RifleMeshB()
+        {
+            if (rifleB != null) return rifleB;
+            rifleB = Combine(
+                Part(new Vector3(0f, 0.88f, 0f), new Vector3(0.36f, 0.62f, 0.24f), Quaternion.identity),
+                Part(new Vector3(0f, 1.32f, 0.02f), new Vector3(0.24f, 0.2f, 0.24f), Quaternion.identity),
+                Part(new Vector3(0f, 1.48f, 0.02f), new Vector3(0.28f, 0.08f, 0.28f), Quaternion.identity),
+                Part(new Vector3(0.16f, 1.02f, 0.28f), new Vector3(0.05f, 0.05f, 0.62f), Quaternion.identity),
+                Part(new Vector3(0f, 1.05f, -0.16f), new Vector3(0.22f, 0.28f, 0.12f), Quaternion.identity)
+            );
+            rifleB.name = "RifleB";
+            return rifleB;
         }
 
         public static Mesh TankMesh()
@@ -155,6 +235,21 @@ namespace Yonkers
             );
             tank.name = "Tank";
             return tank;
+        }
+
+        public static Mesh TankMeshB()
+        {
+            if (tankB != null) return tankB;
+            tankB = Combine(
+                Part(new Vector3(0f, 0.36f, 0f), new Vector3(1.25f, 0.38f, 1.55f), Quaternion.identity),
+                Part(new Vector3(-0.7f, 0.3f, 0f), new Vector3(0.2f, 0.34f, 1.7f), Quaternion.identity),
+                Part(new Vector3(0.7f, 0.3f, 0f), new Vector3(0.2f, 0.34f, 1.7f), Quaternion.identity),
+                Part(new Vector3(0f, 0.72f, -0.1f), new Vector3(0.7f, 0.32f, 0.85f), Quaternion.identity),
+                Part(new Vector3(0.12f, 0.78f, 0.55f), new Vector3(0.1f, 0.1f, 0.85f), Quaternion.identity),
+                Part(new Vector3(0f, 0.48f, 0.85f), new Vector3(1.05f, 0.28f, 0.12f), Quaternion.identity)
+            );
+            tankB.name = "TankB";
+            return tankB;
         }
 
         public static Mesh SupportMesh()

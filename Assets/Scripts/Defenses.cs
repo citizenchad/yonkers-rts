@@ -37,6 +37,10 @@ namespace Yonkers
     {
         public float cooldown;
         public float aim;
+        public float range = GameConfig.TurretRange;
+        public float damage = GameConfig.TurretDamage;
+        public float interval = GameConfig.TurretInterval;
+        public bool heavy;
     }
     public class CommandPost : Structure { }
 
@@ -125,6 +129,32 @@ namespace Yonkers
             if (turrets.Count >= 12 || !CanOccupy(x, z)) return false;
             var turret = Make<Turret>("Turret", x, z, 1, 1, GameConfig.TurretHp, ProcMesh.TurretMesh(), ProcMesh.OliveDark(), 0f);
             turret.cost = GameConfig.TurretCost;
+            turret.range = GameConfig.TurretRange;
+            turret.damage = GameConfig.TurretDamage;
+            turret.interval = GameConfig.TurretInterval;
+            turret.health.Died += () => OnDestroyed(turret);
+            turrets.Add(turret);
+            Touch();
+            return true;
+        }
+
+        public int CannonCount()
+        {
+            int n = 0;
+            for (int i = 0; i < turrets.Count; i++)
+                if (turrets[i] != null && turrets[i].heavy) n++;
+            return n;
+        }
+
+        public bool PlaceCannon(int x, int z)
+        {
+            if (turrets.Count >= 12 || CannonCount() >= 6 || !CanOccupy(x, z)) return false;
+            var turret = Make<Turret>("Cannon", x, z, 1, 1, GameConfig.CannonHp, ProcMesh.CannonMesh(), ProcMesh.Olive(), 0f);
+            turret.cost = GameConfig.CannonCost;
+            turret.heavy = true;
+            turret.range = GameConfig.CannonRange;
+            turret.damage = GameConfig.CannonDamage;
+            turret.interval = GameConfig.CannonInterval;
             turret.health.Died += () => OnDestroyed(turret);
             turrets.Add(turret);
             Touch();
@@ -195,19 +225,26 @@ namespace Yonkers
             if (turret == null || !turret.gameObject.activeSelf) return;
             turret.cooldown -= dt;
             turret.aim -= dt;
+            float range = turret.range > 0f ? turret.range : GameConfig.TurretRange;
             ZombieAgent target = null;
             if (GameRoot.I.horde != null)
-                target = GameRoot.I.horde.FindNearest(turret.transform.position, GameConfig.TurretRange);
+                target = GameRoot.I.horde.FindNearest(turret.transform.position, range);
             if (target == null) return;
             Vector3 aim = target.transform.position - turret.transform.position;
             aim.y = 0f;
             if (aim.sqrMagnitude > 0.01f) turret.transform.rotation = Quaternion.LookRotation(aim);
             if (turret.cooldown > 0f) return;
-            turret.cooldown = GameConfig.TurretInterval;
-            target.Hit(GameConfig.TurretDamage * mul);
+            turret.cooldown = turret.interval > 0f ? turret.interval : GameConfig.TurretInterval;
+            float hit = (turret.damage > 0f ? turret.damage : GameConfig.TurretDamage) * mul;
+            if (turret.heavy && GameRoot.I.horde != null)
+            {
+                GameRoot.I.horde.DamageRadius(target.transform.position, 1.15f, hit);
+                if (GameRoot.I.fx != null) GameRoot.I.fx.Boom(target.transform.position);
+            }
+            else target.Hit(hit);
             if (GameRoot.I.fx != null)
             {
-                Vector3 muzzle = turret.transform.position + turret.transform.forward * 0.7f + Vector3.up * 0.7f;
+                Vector3 muzzle = turret.transform.position + turret.transform.forward * (turret.heavy ? 1.05f : 0.7f) + Vector3.up * 0.7f;
                 GameRoot.I.fx.Tracer(muzzle, target.transform.position + Vector3.up * 0.8f);
             }
         }

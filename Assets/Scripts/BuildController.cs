@@ -48,6 +48,8 @@ namespace Yonkers
 
             if (Input.GetKeyDown(KeyCode.Q)) mode = BuildMode.Wall;
             if (Input.GetKeyDown(KeyCode.E)) mode = BuildMode.Turret;
+            if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) mode = BuildMode.Cannon;
+            if (Input.GetKeyDown(KeyCode.H)) mode = BuildMode.Hold;
             if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) mode = BuildMode.Rifle;
             if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) mode = BuildMode.Tank;
             if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) mode = BuildMode.Support;
@@ -100,7 +102,8 @@ namespace Yonkers
 
         bool CanUse(int x, int z)
         {
-            if (mode == BuildMode.Wall || mode == BuildMode.Turret) return defenses.CanOccupy(x, z);
+            if (mode == BuildMode.Hold) return army.CanHold(x, z) && army.Any();
+            if (mode == BuildMode.Wall || mode == BuildMode.Turret || mode == BuildMode.Cannon) return defenses.CanOccupy(x, z);
             if (!board.InBuildZone(x, z) || defenses.At(x, z) != null || !army.CellFree(x, z)) return false;
             if (mode == BuildMode.Rifle) return army.CanSpawn(UnitKind.Rifle);
             if (mode == BuildMode.Tank) return army.CanSpawn(UnitKind.Tank);
@@ -110,11 +113,23 @@ namespace Yonkers
 
         void TryPlace(int x, int z)
         {
+            if (mode == BuildMode.Hold)
+            {
+                army.SetHold(x, z);
+                return;
+            }
             if (mode == BuildMode.Turret)
             {
                 if (GameRoot.I.supplies < GameConfig.TurretCost) return;
                 if (!defenses.PlaceTurret(x, z)) return;
                 GameRoot.I.supplies -= GameConfig.TurretCost;
+                return;
+            }
+            if (mode == BuildMode.Cannon)
+            {
+                if (GameRoot.I.supplies < GameConfig.CannonCost) return;
+                if (!defenses.PlaceCannon(x, z)) return;
+                GameRoot.I.supplies -= GameConfig.CannonCost;
                 return;
             }
             UnitKind kind = mode == BuildMode.Tank ? UnitKind.Tank : mode == BuildMode.Support ? UnitKind.Support : UnitKind.Rifle;
@@ -151,7 +166,10 @@ namespace Yonkers
             ghost.SetActive(true);
             Vector3 pos = board.Center(x, z) + Vector3.up * 0.45f;
             ghost.transform.position = pos;
-            ghost.transform.localScale = mode == BuildMode.Tank ? new Vector3(1.2f, 0.7f, 1.6f) : Vector3.one * 0.9f;
+            if (mode == BuildMode.Tank) ghost.transform.localScale = new Vector3(1.2f, 0.7f, 1.6f);
+            else if (mode == BuildMode.Cannon) ghost.transform.localScale = new Vector3(1.15f, 0.55f, 1.35f);
+            else if (mode == BuildMode.Hold) ghost.transform.localScale = new Vector3(0.85f, 0.08f, 0.85f);
+            else ghost.transform.localScale = Vector3.one * 0.9f;
             var rend = ghost.GetComponent<Renderer>();
             rend.material.color = ok ? new Color(0.55f, 0.8f, 0.3f, 0.4f) : new Color(0.85f, 0.25f, 0.2f, 0.4f);
         }
@@ -160,6 +178,8 @@ namespace Yonkers
         {
             float radius = 0f;
             if (mode == BuildMode.Turret) radius = GameConfig.TurretRange;
+            else if (mode == BuildMode.Cannon) radius = GameConfig.CannonRange;
+            else if (mode == BuildMode.Hold) radius = 13f;
             else if (mode == BuildMode.Rifle) radius = 8.5f;
             else if (mode == BuildMode.Tank) radius = 12f;
             else if (mode == BuildMode.Support) radius = 4.6f;

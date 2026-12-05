@@ -56,6 +56,9 @@ namespace Yonkers
 
             BuildSide(root.transform, facade, roof, 0, 9, true);
             BuildSide(root.transform, facade, roof, 26, 35, false);
+            Prop(root.transform, roof, new Vector3(10.15f, 0.35f, 8f), new Vector3(0.7f, 0.55f, 0.7f));
+            Prop(root.transform, roof, new Vector3(25.85f, 0.4f, 15f), new Vector3(0.9f, 0.7f, 0.55f));
+            Prop(root.transform, darkCar, new Vector3(10.2f, 0.3f, 33f), new Vector3(0.8f, 0.4f, 1.5f));
 
             for (int i = 0; i < Cars.Length; i += 2)
             {
@@ -82,8 +85,11 @@ namespace Yonkers
                 StreetLight(root.transform, new Vector3(25.8f, 0f, z + 3f));
             }
 
-            for (int i = 0; i < 3; i++)
-                Smoke(root.transform, new Vector3(14f + i * 4f, 0f, 26f + i * 3f));
+            Smoke(root.transform, new Vector3(4f, 8f, 12f));
+            Smoke(root.transform, new Vector3(31f, 11f, 18f));
+            Smoke(root.transform, new Vector3(6f, 14f, 34f));
+            Smoke(root.transform, new Vector3(29f, 9f, 38f));
+            Smoke(root.transform, new Vector3(16f, 0.2f, 28f));
 
             var zoneMat = new Material(Shader.Find("Legacy Shaders/Transparent/Diffuse"));
             if (zoneMat.shader == null) zoneMat = ProcMesh.MakeLit(new Color(0.4f, 0.45f, 0.2f, 0.18f), 0f, 0f);
@@ -100,6 +106,13 @@ namespace Yonkers
 
         static void BuildSide(Transform parent, Material facade, Material roof, int x0, int x1, bool west)
         {
+            BuildRow(parent, facade, roof, x0, x1, west, true);
+            BuildRow(parent, facade, roof, x0, x1, west, false);
+        }
+
+        static void BuildRow(Transform parent, Material facade, Material roof, int x0, int x1, bool west, bool front)
+        {
+            int span = x1 - x0 + 1;
             int z = 0;
             while (z < GameConfig.Height)
             {
@@ -108,39 +121,60 @@ namespace Yonkers
                     z++;
                     continue;
                 }
-                int width = 3 + Hash(x0, z) % 3;
+                int width = front ? 2 + Hash(x0, z) % 3 : 3 + Hash(x0 + 1, z) % 2;
                 int guard = 0;
                 while (z + width < GameConfig.Height && GameConfig.IsCrossBand(z + width) && guard++ < 6)
                     width--;
                 if (width < 2) { z++; continue; }
                 if (z + width > GameConfig.Height) width = GameConfig.Height - z;
-                int depth = 4 + Hash(x0 + 3, z) % 4;
-                int maxDepth = x1 - x0 + 1;
-                if (depth > maxDepth) depth = maxDepth;
-                int floors = 2 + Hash(x0 + 9, z) % 6;
-                if (z > 28) floors += 3;
-                float h = floors * 0.9f;
-                int cellX = west ? x1 - depth + 1 : x0;
+                int depth = front ? 3 + Hash(x0 + 3, z) % 3 : 3 + Hash(x0 + 5, z) % 2;
+                if (depth > span - 2) depth = span - 2;
+                if (depth < 2) depth = 2;
+                int floors = front ? 4 + Hash(x0 + 9, z) % 6 : 2 + Hash(x0 + 2, z) % 3;
+                if (front && z > 26) floors += 4;
+                float h = floors * 0.85f;
+                int cellX = front
+                    ? (west ? x1 - depth + 1 : x0)
+                    : (west ? x0 : x1 - depth + 1);
                 float w = depth;
                 float d = width;
                 float cx = cellX + w * 0.5f;
                 float cz = z + d * 0.5f;
                 Mesh unused;
-                Mesh mesh = ProcMesh.Building(w - 0.2f, h, d - 0.25f, out unused);
-                var go = new GameObject("Block");
+                Mesh mesh = ProcMesh.Building(w - 0.15f, h, d - 0.12f, out unused);
+                var go = new GameObject(front ? "Frontage" : "Rear");
                 go.transform.SetParent(parent, false);
                 go.transform.position = new Vector3(cx, 0f, cz);
                 var filter = go.AddComponent<MeshFilter>();
                 filter.sharedMesh = mesh;
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterials = new Material[] { facade, roof };
-                if (Hash(x0, z + 4) % 3 == 0)
+                int hat = Hash(x0, z + (front ? 4 : 9)) % 5;
+                if (hat == 0)
                 {
-                    var ac = ProcMesh.Visual(ProcMesh.CubeMesh(), roof, go.transform, new Vector3(0f, h + 0.25f, 0f), 1f);
-                    ac.transform.localScale = new Vector3(0.8f, 0.4f, 0.8f);
+                    var box = ProcMesh.Visual(ProcMesh.CubeMesh(), roof, go.transform, new Vector3(0f, h + 0.35f, 0f), 1f);
+                    box.transform.localScale = new Vector3(0.7f, 0.55f, 0.7f);
+                }
+                else if (hat == 1)
+                {
+                    var tower = ProcMesh.Visual(ProcMesh.CubeMesh(), roof, go.transform, new Vector3(0.4f, h + 0.7f, -0.2f), 1f);
+                    tower.transform.localScale = new Vector3(0.35f, 1.3f, 0.35f);
+                }
+                else if (front && hat == 2)
+                {
+                    float face = west ? w * 0.5f + 0.05f : -w * 0.5f - 0.05f;
+                    var escape = ProcMesh.Visual(ProcMesh.CubeMesh(), ProcMesh.Metal(), go.transform, new Vector3(face, h * 0.45f, 0f), 1f);
+                    escape.transform.localScale = new Vector3(0.12f, 0.7f, d * 0.55f);
                 }
                 z += width;
             }
+        }
+
+        static void Prop(Transform parent, Material mat, Vector3 pos, Vector3 scale)
+        {
+            var go = ProcMesh.Visual(ProcMesh.CubeMesh(), mat, parent, Vector3.zero, 1f);
+            go.transform.position = pos;
+            go.transform.localScale = scale;
         }
 
         static void DropCar(Transform parent, Vector3 pos, Material mat, float yaw)
@@ -219,7 +253,7 @@ namespace Yonkers
             RenderSettings.fogStartDistance = 18f;
             RenderSettings.fogEndDistance = 70f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.27f, 0.30f, 0.38f);
+            RenderSettings.ambientLight = new Color(0.16f, 0.17f, 0.26f);
             if (cam != null)
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
@@ -238,17 +272,25 @@ namespace Yonkers
                 sun.type = LightType.Directional;
             }
             sun.color = ArtPalette.Sun;
-            sun.intensity = 1.05f;
+            sun.intensity = 0.85f;
             sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(26f, -40f, 0f);
+            sun.transform.rotation = Quaternion.Euler(16f, -58f, 0f);
 
             var fillGo = new GameObject("Fill");
             var fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = ArtPalette.Fill;
-            fill.intensity = 0.32f;
+            fill.intensity = 0.48f;
             fill.shadows = LightShadows.None;
-            fill.transform.rotation = Quaternion.Euler(18f, 150f, 0f);
+            fill.transform.rotation = Quaternion.Euler(22f, 140f, 0f);
+
+            var bounceGo = new GameObject("Bounce");
+            var bounce = bounceGo.AddComponent<Light>();
+            bounce.type = LightType.Directional;
+            bounce.color = new Color(0.55f, 0.28f, 0.16f);
+            bounce.intensity = 0.22f;
+            bounce.shadows = LightShadows.None;
+            bounce.transform.rotation = Quaternion.Euler(8f, 20f, 0f);
             QualitySettings.antiAliasing = 0;
             QualitySettings.pixelLightCount = 6;
         }
@@ -266,7 +308,7 @@ namespace Yonkers
                 for (int x = 0; x < 32; x++)
                 {
                     bool window = (x % 8) >= 2 && (x % 8) <= 5 && (y % 10) >= 3 && (y % 10) <= 7;
-                    bool on = window && Hash(x, y) % 5 == 0;
+                    bool on = window && Hash(x, y) % 3 == 0;
                     tex.SetPixel(x, y, on ? lit : window ? dark : wall);
                 }
             }

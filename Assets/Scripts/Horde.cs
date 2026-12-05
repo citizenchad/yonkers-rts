@@ -16,6 +16,7 @@ namespace Yonkers
         public Color baseColor;
         public Transform visual;
         public Renderer rend;
+        public MeshFilter filter;
         public MaterialPropertyBlock block;
         public Horde horde;
 
@@ -54,6 +55,14 @@ namespace Yonkers
             }
             if (wave > 2) hp *= 1f + (wave - 2) * 0.08f;
             transform.localScale = Vector3.one * scale;
+            if (filter != null)
+            {
+                Mesh mesh = ProcMesh.ZombieMesh();
+                if (kind == ZombieKind.Runner) mesh = ProcMesh.RunnerMesh();
+                else if (kind == ZombieKind.Brute) mesh = ProcMesh.BruteMesh();
+                else if (Random.value > 0.5f) mesh = ProcMesh.ZombieMeshB();
+                filter.sharedMesh = mesh;
+            }
             gameObject.SetActive(true);
             Paint();
         }
@@ -404,6 +413,7 @@ namespace Yonkers
             var visual = ProcMesh.Visual(ProcMesh.ZombieMesh(), ProcMesh.ZombieMat(), go.transform, Vector3.zero, 1f);
             agent.visual = visual.transform;
             agent.rend = visual.GetComponent<Renderer>();
+            agent.filter = visual.GetComponent<MeshFilter>();
             agent.block = new MaterialPropertyBlock();
             go.SetActive(false);
             return agent;

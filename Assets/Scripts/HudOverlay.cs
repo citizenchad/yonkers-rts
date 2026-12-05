@@ -68,14 +68,16 @@ namespace Yonkers
             Rect bottom = new Rect(0f, Screen.height - 124f * scale, Screen.width, 124f * scale);
             Panel(bottom);
             Label(new Rect(16f * scale, bottom.y + 10f * scale, 180f * scale, 28f * scale), "SUP " + Mathf.FloorToInt(root.supplies).ToString("000"), text);
-            Label(new Rect(16f * scale, bottom.y + 36f * scale, 220f * scale, 40f * scale), "Seal the gap. Q wall  E turret\n1 rifle  2 tank  3 support  X refund", small);
+            Label(new Rect(16f * scale, bottom.y + 36f * scale, 230f * scale, 52f * scale), "Q wall  E gun  F cannon\n1 2 3 units   H hold   X refund", small);
 
             float bx = 250f * scale;
-            Button(new Rect(bx, bottom.y + 18f * scale, 130f * scale, 40f * scale), "WALL  8", root.build != null && root.build.mode == BuildMode.Wall, delegate { root.build.mode = BuildMode.Wall; });
-            Button(new Rect(bx + 140f * scale, bottom.y + 18f * scale, 140f * scale, 40f * scale), "TURRET  40", root.build != null && root.build.mode == BuildMode.Turret, delegate { root.build.mode = BuildMode.Turret; });
-            Button(new Rect(bx, bottom.y + 66f * scale, 130f * scale, 40f * scale), "RIFLE  16", root.build != null && root.build.mode == BuildMode.Rifle, delegate { root.build.mode = BuildMode.Rifle; });
-            Button(new Rect(bx + 140f * scale, bottom.y + 66f * scale, 130f * scale, 40f * scale), "TANK  64", root.build != null && root.build.mode == BuildMode.Tank, delegate { root.build.mode = BuildMode.Tank; });
-            Button(new Rect(bx + 280f * scale, bottom.y + 66f * scale, 150f * scale, 40f * scale), "SUPPORT  32", root.build != null && root.build.mode == BuildMode.Support, delegate { root.build.mode = BuildMode.Support; });
+            Button(new Rect(bx, bottom.y + 14f * scale, 110f * scale, 36f * scale), "WALL  8", root.build != null && root.build.mode == BuildMode.Wall, delegate { root.build.mode = BuildMode.Wall; });
+            Button(new Rect(bx + 116f * scale, bottom.y + 14f * scale, 120f * scale, 36f * scale), "GUN  40", root.build != null && root.build.mode == BuildMode.Turret, delegate { root.build.mode = BuildMode.Turret; });
+            Button(new Rect(bx + 242f * scale, bottom.y + 14f * scale, 140f * scale, 36f * scale), "CANNON  72", root.build != null && root.build.mode == BuildMode.Cannon, delegate { root.build.mode = BuildMode.Cannon; });
+            Button(new Rect(bx, bottom.y + 56f * scale, 110f * scale, 36f * scale), "RIFLE  16", root.build != null && root.build.mode == BuildMode.Rifle, delegate { root.build.mode = BuildMode.Rifle; });
+            Button(new Rect(bx + 116f * scale, bottom.y + 56f * scale, 110f * scale, 36f * scale), "TANK  64", root.build != null && root.build.mode == BuildMode.Tank, delegate { root.build.mode = BuildMode.Tank; });
+            Button(new Rect(bx + 232f * scale, bottom.y + 56f * scale, 130f * scale, 36f * scale), "SUPPORT  32", root.build != null && root.build.mode == BuildMode.Support, delegate { root.build.mode = BuildMode.Support; });
+            Button(new Rect(bx + 368f * scale, bottom.y + 56f * scale, 110f * scale, 36f * scale), "HOLD", root.build != null && root.build.mode == BuildMode.Hold, delegate { root.build.mode = BuildMode.Hold; });
 
             Rect drone = new Rect(Screen.width - 208f * scale, Screen.height - 124f * scale - 188f * scale, 196f * scale, 176f * scale);
             Panel(drone);
@@ -125,12 +127,12 @@ namespace Yonkers
             string guns = meta.gunneryRank >= 3 ? "GUNNERY DRILLS   MAX" : "GUNNERY DRILLS   " + meta.gunneryRank + "/3    " + gunCost + " SCRAP";
             if (Button(new Rect(card.x + 24f * scale, card.y + 246f * scale, card.width - 48f * scale, 54f * scale), guns, false, null))
                 root.BuyGunnery();
-            Label(new Rect(card.x + 24f * scale, card.y + 304f * scale, card.width - 40f, 20f * scale), "+15% rifle and turret damage per rank", small);
+            Label(new Rect(card.x + 24f * scale, card.y + 304f * scale, card.width - 40f, 20f * scale), "+15% rifle, gun, and cannon damage per rank", small);
 
             if (Button(new Rect(card.x + 24f * scale, card.y + 360f * scale, card.width - 48f * scale, 52f * scale), "DEPLOY", true, null))
                 root.StartRun();
             Label(new Rect(card.x + 24f * scale, card.y + 424f * scale, card.width - 40f, 70f * scale),
-                "WASD or middle mouse pans. Wheel zooms.\nLeft click builds. Drag walls. Right click cancels.\nM mutes. Keep the command post alive for 5 waves.", small);
+                "WASD or middle mouse pans. Wheel zooms.\nLeft click builds. H sets a hold. Units chase nearby threats.\nRight click cancels. M mutes. Hold the post for 5 waves.", small);
         }
 
         void DrawEnd()

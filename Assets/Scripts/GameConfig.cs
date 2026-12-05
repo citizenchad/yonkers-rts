@@ -21,7 +21,9 @@ namespace Yonkers
         Turret = 2,
         Rifle = 3,
         Tank = 4,
-        Support = 5
+        Support = 5,
+        Cannon = 6,
+        Hold = 7
     }
 
     public enum RunPhase
@@ -65,6 +67,12 @@ namespace Yonkers
         public const float TurretDamage = 9f;
         public const float TurretInterval = 0.2f;
 
+        public const int CannonCost = 72;
+        public const float CannonHp = 300f;
+        public const float CannonRange = 15f;
+        public const float CannonDamage = 42f;
+        public const float CannonInterval = 1.1f;
+
         public const float CpHp = 1200f;
 
         public const float ZombieHp = 24f;
@@ -107,6 +115,22 @@ namespace Yonkers
                     break;
                 default:
                     hp = 95f; range = 8.5f; damage = 13f; interval = 0.34f; cost = 16;
+                    break;
+            }
+        }
+
+        public static void MoveStats(UnitKind kind, out float speed, out float leash)
+        {
+            switch (kind)
+            {
+                case UnitKind.Tank:
+                    speed = 2.15f; leash = 16f;
+                    break;
+                case UnitKind.Support:
+                    speed = 3.05f; leash = 10f;
+                    break;
+                default:
+                    speed = 3.35f; leash = 13f;
                     break;
             }
         }
