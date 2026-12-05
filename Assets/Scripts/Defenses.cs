@@ -318,9 +318,22 @@ namespace Yonkers
             back.SetActive(false);
         }
 
-        static Vector3 FootCenter(int x, int z, int w, int h)
+        Vector3 FootCenter(int x, int z, int w, int h)
         {
-            return new Vector3((x + w * 0.5f) * GameConfig.Cell, 0f, (z + h * 0.5f) * GameConfig.Cell);
+            float y = board != null ? board.SurfaceY(x, z) : 0f;
+            return new Vector3((x + w * 0.5f) * GameConfig.Cell, y, (z + h * 0.5f) * GameConfig.Cell);
+        }
+
+        public void Rebuild(GridBoard next)
+        {
+            board = next;
+            for (int i = transform.childCount - 1; i >= 0; i--)
+                Destroy(transform.GetChild(i).gameObject);
+            walls.Clear();
+            turrets.Clear();
+            command = null;
+            factionFlag = null;
+            Init(next);
         }
 
         static bool Contains(Structure s, int x, int z)

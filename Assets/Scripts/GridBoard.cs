@@ -4,8 +4,17 @@ namespace Yonkers
 {
     public class GridBoard
     {
+        public const byte SurfaceGrass = 0;
+        public const byte SurfaceWater = 1;
+        public const byte SurfaceDirt = 2;
+        public const byte SurfaceCrop = 3;
+
         public bool[] staticBlocked;
         public bool[] blocked;
+        public byte[] height;
+        public byte[] surface;
+        // Reserved for a later under-layer. 0 means no tunnel. Shallow water is not deep enough to dig.
+        public byte[] tunnel;
 
         public int CellCount { get { return GameConfig.Width * GameConfig.Height; } }
 
@@ -14,6 +23,10 @@ namespace Yonkers
             int n = CellCount;
             staticBlocked = new bool[n];
             blocked = new bool[n];
+            height = new byte[n];
+            surface = new byte[n];
+            tunnel = new byte[n];
+            for (int i = 0; i < n; i++) height[i] = 1;
         }
 
         public int Index(int x, int z) { return z * GameConfig.Width + x; }
@@ -64,6 +77,66 @@ namespace Yonkers
             if (z < GameConfig.BuildMinZ || z > GameConfig.BuildMaxZ) return false;
             if (x >= GameConfig.CpX && x < GameConfig.CpX + GameConfig.CpW &&
                 z >= GameConfig.CpZ && z < GameConfig.CpZ + GameConfig.CpH) return false;
+            if (IsWater(x, z)) return false;
+            return true;
+        }
+
+        public bool IsWater(int x, int z)
+        {
+            return InBounds(x, z) && surface != null && surface[Index(x, z)] == SurfaceWater;
+        }
+
+        public bool IsCommand(int x, int z)
+        {
+            return x >= GameConfig.CpX && x < GameConfig.CpX + GameConfig.CpW &&
+                   z >= GameConfig.CpZ && z < GameConfig.CpZ + GameConfig.CpH;
+        }
+
+        public int CellHeight(int x, int z)
+        {
+            if (!InBounds(x, z) || height == null) return 1;
+            if (IsWater(x, z)) return 0;
+            return height[Index(x, z)];
+        }
+
+        public float SurfaceY(int x, int z)
+        {
+            if (!InBounds(x, z) || height == null) return 0f;
+            if (IsWater(x, z)) return 0.16f;
+            return height[Index(x, z)] * GameConfig.HeightStep;
+        }
+
+        public bool CanStep(int x, int z, int nx, int nz)
+        {
+            if (!WalkableCell(nx, nz)) return false;
+            if (!InBounds(x, z)) return true;
+            int dh = CellHeight(nx, nz) - CellHeight(x, z);
+            if (dh < 0) dh = -dh;
+            return dh <= 1;
+        }
+
+        public bool Raise(int x, int z)
+        {
+            if (!InBounds(x, z) || IsCommand(x, z) || height == null) return false;
+            int i = Index(x, z);
+            if (surface[i] == SurfaceWater)
+            {
+                surface[i] = SurfaceDirt;
+                height[i] = 1;
+                return true;
+            }
+            if (height[i] >= GameConfig.MaxHeight) return false;
+            height[i]++;
+            return true;
+        }
+
+        public bool Lower(int x, int z)
+        {
+            if (!InBounds(x, z) || IsCommand(x, z) || height == null) return false;
+            int i = Index(x, z);
+            if (surface[i] == SurfaceWater) return false;
+            if (height[i] <= 0) return false;
+            height[i]--;
             return true;
         }
     }

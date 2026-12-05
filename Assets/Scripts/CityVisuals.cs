@@ -14,97 +14,131 @@ namespace Yonkers
 
         public void Build(GridBoard board)
         {
+            Build(board, MapPreset.Farmland);
+        }
+
+        public void Build(GridBoard board, MapPreset preset)
+        {
+            Transform old = transform.Find("Farm");
+            if (old != null) Destroy(old.gameObject);
+
             var root = new GameObject("Farm");
             root.transform.SetParent(transform, false);
 
-            Texture2D grassTex = Speckle(new Color(0.24f, 0.32f, 0.14f), new Color(0.16f, 0.22f, 0.09f), new Color(0.34f, 0.30f, 0.14f));
-            Texture2D dirtTex = Speckle(new Color(0.36f, 0.26f, 0.16f), new Color(0.24f, 0.16f, 0.10f), new Color(0.48f, 0.36f, 0.20f));
-            Texture2D cropTex = Rows(new Color(0.55f, 0.48f, 0.16f), new Color(0.28f, 0.18f, 0.10f));
-            var grass = Textured(grassTex, new Vector2(10f, 12f));
-            var dirt = Textured(dirtTex, new Vector2(6f, 2f));
-            var crop = Textured(cropTex, new Vector2(4f, 4f));
-            var yard = Textured(dirtTex, new Vector2(3f, 3f));
             var wood = ProcMesh.MakeLit(new Color(0.34f, 0.24f, 0.14f), 0.02f, 0.12f);
             var barn = ProcMesh.MakeLit(new Color(0.48f, 0.16f, 0.12f), 0.04f, 0.16f);
             var canopy = ProcMesh.MakeLit(new Color(0.18f, 0.28f, 0.12f), 0.02f, 0.08f);
             var wheat = ProcMesh.MakeLit(new Color(0.72f, 0.62f, 0.22f), 0.02f, 0.1f);
             var hay = ProcMesh.MakeLit(new Color(0.62f, 0.48f, 0.18f), 0.02f, 0.1f);
-
-            Quad(root.transform, "Ground", grass, new Vector3(18f, 0f, 22f), new Vector3(40f, 1f, 48f));
-            Field(root.transform, crop, wheat, 1f, 15f, 1f, 13f, 11);
-            Field(root.transform, crop, wheat, 20f, 35f, 1f, 13f, 17);
-            Field(root.transform, crop, wheat, 1f, 15f, 30f, 43f, 23);
-            Field(root.transform, crop, wheat, 20f, 35f, 30f, 43f, 29);
-
-            Quad(root.transform, "RoadNS", dirt, new Vector3(18f, 0.03f, 7f), new Vector3(4f, 1f, 14f));
-            Quad(root.transform, "RoadNS2", dirt, new Vector3(18f, 0.03f, 36.5f), new Vector3(4f, 1f, 15f));
-            Quad(root.transform, "RoadEW", dirt, new Vector3(5f, 0.03f, 22f), new Vector3(10f, 1f, 4.2f));
-            Quad(root.transform, "RoadEW2", dirt, new Vector3(31f, 0.03f, 22f), new Vector3(10f, 1f, 4.2f));
-            Quad(root.transform, "Yard", yard,
-                new Vector3((GameConfig.BuildMinX + GameConfig.BuildMaxX + 1) * 0.5f, 0.04f, (GameConfig.BuildMinZ + GameConfig.BuildMaxZ + 1) * 0.5f),
-                new Vector3(GameConfig.BuildMaxX - GameConfig.BuildMinX + 1.4f, 1f, GameConfig.BuildMaxZ - GameConfig.BuildMinZ + 1.4f));
-
-            var posts = new List<ProcMesh.Stamp>();
-            var rails = new List<ProcMesh.Stamp>();
-            FenceRow(board, posts, rails, true, 14, 2, 33);
-            FenceRow(board, posts, rails, true, 29, 2, 33);
-            FenceRow(board, posts, rails, false, 10, 2, 41);
-            FenceRow(board, posts, rails, false, 25, 2, 41);
-            DropBake(root.transform, "FencePosts", wood, posts);
-            DropBake(root.transform, "FenceRails", wood, rails);
-
             var trunk = ProcMesh.MakeLit(new Color(0.28f, 0.18f, 0.1f), 0.05f, 0.1f);
-            for (int i = 0; i < Trees.Length; i += 2)
+
+            if (preset == MapPreset.Farmland)
             {
-                int x = Trees[i];
-                int z = Trees[i + 1];
-                if (board.InBuildZone(x, z)) continue;
-                board.BlockStatic(x, z);
-                var t = ProcMesh.Visual(ProcMesh.TreeMesh(), canopy, root.transform, Vector3.zero, 1f);
-                t.transform.position = board.Center(x, z);
-                t.transform.localScale = Vector3.one * (0.85f + (Hash(x, z) % 5) * 0.08f);
-                var bark = ProcMesh.Visual(ProcMesh.CubeMesh(), trunk, t.transform, new Vector3(0f, 0.7f, 0f), 1f);
-                bark.transform.localScale = new Vector3(0.22f, 1.4f, 0.22f);
+                Field(board, root.transform, wheat, 1f, 15f, 1f, 13f, 11);
+                Field(board, root.transform, wheat, 20f, 35f, 1f, 13f, 17);
+                Field(board, root.transform, wheat, 1f, 15f, 30f, 43f, 23);
+                Field(board, root.transform, wheat, 20f, 35f, 30f, 43f, 29);
+
+                var posts = new List<ProcMesh.Stamp>();
+                var rails = new List<ProcMesh.Stamp>();
+                FenceRow(board, posts, rails, true, 14, 2, 33);
+                FenceRow(board, posts, rails, true, 29, 2, 33);
+                FenceRow(board, posts, rails, false, 10, 2, 41);
+                FenceRow(board, posts, rails, false, 25, 2, 41);
+                DropBake(root.transform, "FencePosts", wood, posts);
+                DropBake(root.transform, "FenceRails", wood, rails);
+
+                for (int i = 0; i < Trees.Length; i += 2)
+                    Plant(board, root.transform, canopy, trunk, Trees[i], Trees[i + 1]);
+
+                Hay(board, root.transform, hay, 8, 11);
+                Hay(board, root.transform, hay, 27, 9);
+                Hay(board, root.transform, hay, 6, 34);
+                Hay(board, root.transform, hay, 29, 33);
+                Barn(board, root.transform, barn, wood, 3, 4);
+                Silo(board, root.transform, wood, 31, 35);
+                Shed(board, root.transform, wood, barn, 30, 4);
+                YardLight(root.transform, Sit(board, 12, 16, 12.2f, 16.2f));
+                YardLight(root.transform, Sit(board, 23, 27, 23.8f, 27.4f));
+                Smoke(root.transform, Sit(board, 5, 6, 5.2f, 6.4f) + Vector3.up * 3.2f);
+                Smoke(root.transform, Sit(board, 32, 36, 32.2f, 36.2f) + Vector3.up * 4.5f);
             }
-
-            Hay(board, root.transform, hay, 8, 11);
-            Hay(board, root.transform, hay, 27, 9);
-            Hay(board, root.transform, hay, 6, 34);
-            Hay(board, root.transform, hay, 29, 33);
-
-            Barn(board, root.transform, barn, wood, 3, 4);
-            Silo(board, root.transform, wood, 31, 35);
-            Shed(board, root.transform, wood, barn, 30, 4);
+            else
+            {
+                ScatterTrees(board, preset, root.transform, canopy, trunk);
+            }
 
             var zoneMat = new Material(Shader.Find("Legacy Shaders/Transparent/Diffuse"));
             if (zoneMat.shader == null) zoneMat = ProcMesh.MakeLit(new Color(0.45f, 0.4f, 0.2f, 0.12f), 0f, 0f);
             zoneMat.color = new Color(0.55f, 0.42f, 0.18f, 0.12f);
             float zw = GameConfig.BuildMaxX - GameConfig.BuildMinX + 1;
             float zd = GameConfig.BuildMaxZ - GameConfig.BuildMinZ + 1;
+            int zx = (GameConfig.BuildMinX + GameConfig.BuildMaxX) / 2;
+            int zz = (GameConfig.BuildMinZ + GameConfig.BuildMaxZ) / 2;
             Quad(root.transform, "BuildZone", zoneMat,
-                new Vector3(GameConfig.BuildMinX + zw * 0.5f, 0.06f, GameConfig.BuildMinZ + zd * 0.5f),
+                new Vector3(GameConfig.BuildMinX + zw * 0.5f, board.SurfaceY(zx, zz) + 0.08f, GameConfig.BuildMinZ + zd * 0.5f),
                 new Vector3(zw, 1f, zd));
-
-            YardLight(root.transform, new Vector3(12.2f, 0f, 16.2f));
-            YardLight(root.transform, new Vector3(23.8f, 0f, 27.4f));
-            Smoke(root.transform, new Vector3(5.2f, 3.2f, 6.4f));
-            Smoke(root.transform, new Vector3(32.2f, 4.5f, 36.2f));
         }
 
-        static void Field(Transform parent, Material soil, Material wheat, float x0, float x1, float z0, float z1, int seed)
+        static Vector3 Sit(GridBoard board, int x, int z, float wx, float wz)
+        {
+            return new Vector3(wx, board.SurfaceY(x, z), wz);
+        }
+
+        static void Plant(GridBoard board, Transform parent, Material canopy, Material trunk, int x, int z)
+        {
+            if (!board.InBounds(x, z) || board.InBuildZone(x, z) || board.IsWater(x, z)) return;
+            board.BlockStatic(x, z);
+            var t = ProcMesh.Visual(ProcMesh.TreeMesh(), canopy, parent, Vector3.zero, 1f);
+            Vector3 p = board.Center(x, z);
+            p.y = board.SurfaceY(x, z);
+            t.transform.position = p;
+            t.transform.localScale = Vector3.one * (0.85f + (Hash(x, z) % 5) * 0.08f);
+            var bark = ProcMesh.Visual(ProcMesh.CubeMesh(), trunk, t.transform, new Vector3(0f, 0.7f, 0f), 1f);
+            bark.transform.localScale = new Vector3(0.22f, 1.4f, 0.22f);
+        }
+
+        static void ScatterTrees(GridBoard board, MapPreset preset, Transform parent, Material canopy, Material trunk)
+        {
+            int cx = GameConfig.CpX + 1;
+            int cz = GameConfig.CpZ + 1;
+            for (int z = 2; z < GameConfig.Height - 2; z++)
+            {
+                for (int x = 2; x < GameConfig.Width - 2; x++)
+                {
+                    if (board.InBuildZone(x, z) || board.IsWater(x, z)) continue;
+                    if (board.CellHeight(x, z) > 2) continue;
+                    if (preset == MapPreset.Bottleneck)
+                    {
+                        int dx = x - cx;
+                        int dz = z - cz;
+                        if (dx < 0) dx = -dx;
+                        if (dz < 0) dz = -dz;
+                        int cheb = dx > dz ? dx : dz;
+                        if (dx <= 1 || dz <= 1 || (cheb >= 7 && cheb <= 11)) continue;
+                    }
+                    if (Hash(x, z) % 19 != 0) continue;
+                    Plant(board, parent, canopy, trunk, x, z);
+                }
+            }
+        }
+
+        static void Field(GridBoard board, Transform parent, Material wheat, float x0, float x1, float z0, float z1, int seed)
         {
             float w = x1 - x0;
             float d = z1 - z0;
-            Quad(parent, "Field", soil, new Vector3((x0 + x1) * 0.5f, 0.02f, (z0 + z1) * 0.5f), new Vector3(w, 1f, d));
             var clumps = new List<ProcMesh.Stamp>();
             for (int i = 0; i < 28; i++)
             {
                 float x = x0 + 0.6f + Hash(seed, i) % 1000 / 1000f * (w - 1.2f);
                 float z = z0 + 0.6f + Hash(i, seed) % 1000 / 1000f * (d - 1.2f);
                 float h = 0.35f + (Hash(seed + i, 3) % 5) * 0.06f;
+                int cx = (int)x;
+                int cz = (int)z;
+                float y = board.InBounds(cx, cz) ? board.SurfaceY(cx, cz) : 0f;
                 clumps.Add(new ProcMesh.Stamp
                 {
-                    pos = new Vector3(x, h * 0.5f, z),
+                    pos = new Vector3(x, y + h * 0.5f, z),
                     scale = new Vector3(0.18f, h, 0.18f),
                     rot = Quaternion.Euler(0f, (Hash(i, seed) % 80), 0f)
                 });
@@ -123,6 +157,7 @@ namespace Yonkers
                 if (road || gap || board.InBuildZone(x, z)) continue;
                 board.BlockStatic(x, z);
                 Vector3 p = board.Center(x, z);
+                p.y = board.SurfaceY(x, z);
                 posts.Add(new ProcMesh.Stamp
                 {
                     pos = p + Vector3.up * 0.45f,
@@ -140,6 +175,7 @@ namespace Yonkers
             if (board.InBuildZone(x, z)) return;
             board.BlockStatic(x, z);
             Vector3 p = board.Center(x, z);
+            p.y = board.SurfaceY(x, z);
             var a = ProcMesh.Visual(ProcMesh.CubeMesh(), mat, parent, Vector3.zero, 1f);
             a.transform.position = p + new Vector3(0f, 0.28f, 0f);
             a.transform.localScale = new Vector3(0.7f, 0.5f, 0.7f);
@@ -153,7 +189,7 @@ namespace Yonkers
             for (int dz = 0; dz < 3; dz++)
                 for (int dx = 0; dx < 4; dx++)
                     board.BlockStatic(x + dx, z + dz);
-            Vector3 p = new Vector3(x + 2f, 0f, z + 1.5f);
+            Vector3 p = new Vector3(x + 2f, board.SurfaceY(x, z), z + 1.5f);
             var body = ProcMesh.Visual(ProcMesh.CubeMesh(), red, parent, Vector3.zero, 1f);
             body.transform.position = p + Vector3.up * 1.15f;
             body.transform.localScale = new Vector3(3.6f, 2.2f, 2.6f);
@@ -171,11 +207,12 @@ namespace Yonkers
             board.BlockStatic(x + 1, z);
             board.BlockStatic(x, z + 1);
             board.BlockStatic(x + 1, z + 1);
+            float lift = board.SurfaceY(x, z);
             var go = ProcMesh.Visual(ProcMesh.CylinderMesh(), mat, parent, Vector3.zero, 1f);
-            go.transform.position = new Vector3(x + 1f, 2.1f, z + 1f);
+            go.transform.position = new Vector3(x + 1f, 2.1f + lift, z + 1f);
             go.transform.localScale = new Vector3(1.6f, 2.1f, 1.6f);
             var cap = ProcMesh.Visual(ProcMesh.CubeMesh(), mat, parent, Vector3.zero, 1f);
-            cap.transform.position = new Vector3(x + 1f, 4.3f, z + 1f);
+            cap.transform.position = new Vector3(x + 1f, 4.3f + lift, z + 1f);
             cap.transform.localScale = new Vector3(1.3f, 0.35f, 1.3f);
         }
 
@@ -183,11 +220,12 @@ namespace Yonkers
         {
             board.BlockStatic(x, z);
             board.BlockStatic(x + 1, z);
+            float lift = board.SurfaceY(x, z);
             var body = ProcMesh.Visual(ProcMesh.CubeMesh(), wood, parent, Vector3.zero, 1f);
-            body.transform.position = new Vector3(x + 1f, 0.7f, z + 0.5f);
+            body.transform.position = new Vector3(x + 1f, 0.7f + lift, z + 0.5f);
             body.transform.localScale = new Vector3(2.2f, 1.3f, 1.6f);
             var roof = ProcMesh.Visual(ProcMesh.CubeMesh(), red, parent, Vector3.zero, 1f);
-            roof.transform.position = new Vector3(x + 1f, 1.5f, z + 0.5f);
+            roof.transform.position = new Vector3(x + 1f, 1.5f + lift, z + 0.5f);
             roof.transform.localScale = new Vector3(2.5f, 0.2f, 1.9f);
         }
 

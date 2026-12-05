@@ -23,7 +23,9 @@ namespace Yonkers
         Tank = 4,
         Support = 5,
         Cannon = 6,
-        Hold = 7
+        Hold = 7,
+        Raise = 8,
+        Lower = 9
     }
 
     public enum RunPhase
@@ -35,7 +37,16 @@ namespace Yonkers
         Menu = 4,
         Combat = 5,
         Victory = 6,
-        Defeat = 7
+        Defeat = 7,
+        MapSelect = 8
+    }
+
+    public enum MapPreset
+    {
+        Farmland = 0,
+        Hills = 1,
+        Swamp = 2,
+        Bottleneck = 3
     }
 
     // Open farm. The command post sits in the middle. The yard around it is the build area.
@@ -44,6 +55,8 @@ namespace Yonkers
         public const int Width = 36;
         public const int Height = 44;
         public const float Cell = 1f;
+        public const float HeightStep = 0.5f;
+        public const int MaxHeight = 5;
 
         public const int BuildMinX = 11;
         public const int BuildMaxX = 24;

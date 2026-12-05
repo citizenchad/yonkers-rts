@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Yonkers
+{
+    public class TerrainView : MonoBehaviour
+    {
+        Mesh mesh;
+        MeshFilter filter;
+        MeshRenderer rend;
+
+        public void Rebuild(GridBoard board)
+        {
+            if (mesh == null)
+            {
+                mesh = new Mesh();
+                mesh.name = "Terrain";
+                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                var go = new GameObject("Terrain");
+                go.transform.SetParent(transform, false);
+                filter = go.AddComponent<MeshFilter>();
+                rend = go.AddComponent<MeshRenderer>();
+                filter.sharedMesh = mesh;
+                var shader = Shader.Find("Yonkers/VertexColor");
+                if (shader == null) shader = Shader.Find("Diffuse");
+                rend.sharedMaterial = new Material(shader);
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            }
+
+            var verts = new List<Vector3>(8000);
+            var cols = new List<Color>(8000);
+            var tris = new List<int>(12000);
+            int w = GameConfig.Width;
+            int h = GameConfig.Height;
+            for (int z = 0; z < h; z++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float y = board.SurfaceY(x, z);
+                    Color color = ColorOf(board, x, z);
+                    AddTop(verts, cols, tris, x, z, y, color);
+                    Skirt(board, verts, cols, tris, x, z, y, color, x - 1, z);
+                    Skirt(board, verts, cols, tris, x, z, y, color, x + 1, z);
+                    Skirt(board, verts, cols, tris, x, z, y, color, x, z - 1);
+                    Skirt(board, verts, cols, tris, x, z, y, color, x, z + 1);
+                }
+            }
+            mesh.Clear();
+            mesh.SetVertices(verts);
+            mesh.SetColors(cols);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+        }
+
+        static void Skirt(GridBoard board, List<Vector3> verts, List<Color> cols, List<int> tris, int x, int z, float y, Color color, int nx, int nz)
+        {
+            if (!board.InBounds(nx, nz)) return;
+            float ny = board.SurfaceY(nx, nz);
+            if (ny >= y - 0.02f) return;
+            Color shade = color * 0.72f;
+            shade.a = 1f;
+            if (nx < x) AddWall(verts, cols, tris, new Vector3(x, y, z), new Vector3(x, y, z + 1), ny, shade);
+            else if (nx > x) AddWall(verts, cols, tris, new Vector3(x + 1, y, z + 1), new Vector3(x + 1, y, z), ny, shade);
+            else if (nz < z) AddWall(verts, cols, tris, new Vector3(x + 1, y, z), new Vector3(x, y, z), ny, shade);
+            else AddWall(verts, cols, tris, new Vector3(x, y, z + 1), new Vector3(x + 1, y, z + 1), ny, shade);
+        }
+
+        static void AddTop(List<Vector3> v, List<Color> c, List<int> t, int x, int z, float y, Color color)
+        {
+            int i = v.Count;
+            v.Add(new Vector3(x, y, z));
+            v.Add(new Vector3(x + 1, y, z));
+            v.Add(new Vector3(x, y, z + 1));
+            v.Add(new Vector3(x + 1, y, z + 1));
+            c.Add(color); c.Add(color); c.Add(color); c.Add(color);
+            t.Add(i); t.Add(i + 2); t.Add(i + 1);
+            t.Add(i + 2); t.Add(i + 3); t.Add(i + 1);
+        }
+
+        static void AddWall(List<Vector3> v, List<Color> c, List<int> t, Vector3 a, Vector3 b, float low, Color color)
+        {
+            int i = v.Count;
+            v.Add(a);
+            v.Add(b);
+            v.Add(new Vector3(a.x, low, a.z));
+            v.Add(new Vector3(b.x, low, b.z));
+            c.Add(color); c.Add(color); c.Add(color); c.Add(color);
+            t.Add(i); t.Add(i + 2); t.Add(i + 1);
+            t.Add(i + 2); t.Add(i + 3); t.Add(i + 1);
+        }
+
+        static Color ColorOf(GridBoard board, int x, int z)
+        {
+            int i = board.Index(x, z);
+            byte surface = board.surface[i];
+            if (surface == GridBoard.SurfaceWater) return new Color(0.12f, 0.28f, 0.26f);
+            if (surface == GridBoard.SurfaceDirt) return new Color(0.38f, 0.27f, 0.16f);
+            if (surface == GridBoard.SurfaceCrop) return new Color(0.46f, 0.42f, 0.16f);
+            float t = board.height[i] / (float)GameConfig.MaxHeight;
+            return Color.Lerp(new Color(0.22f, 0.34f, 0.14f), new Color(0.52f, 0.48f, 0.34f), t);
+        }
+    }
+}

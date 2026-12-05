@@ -53,6 +53,8 @@ namespace Yonkers
             if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) mode = BuildMode.Rifle;
             if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) mode = BuildMode.Tank;
             if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) mode = BuildMode.Support;
+            if (Input.GetKeyDown(KeyCode.R)) mode = BuildMode.Raise;
+            if (Input.GetKeyDown(KeyCode.T)) mode = BuildMode.Lower;
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
             {
                 mode = BuildMode.None;
@@ -103,6 +105,7 @@ namespace Yonkers
         bool CanUse(int x, int z)
         {
             if (mode == BuildMode.Hold) return army.CanHold(x, z) && army.Any();
+            if (mode == BuildMode.Raise || mode == BuildMode.Lower) return CanShape(x, z);
             if (mode == BuildMode.Wall || mode == BuildMode.Turret || mode == BuildMode.Cannon) return defenses.CanOccupy(x, z);
             if (!board.InBuildZone(x, z) || defenses.At(x, z) != null || !army.CellFree(x, z)) return false;
             if (mode == BuildMode.Rifle) return army.CanSpawn(UnitKind.Rifle);
@@ -111,8 +114,25 @@ namespace Yonkers
             return false;
         }
 
+        bool CanShape(int x, int z)
+        {
+            if (!board.InBounds(x, z) || board.IsCommand(x, z)) return false;
+            if (defenses.At(x, z) != null || !army.CellFree(x, z)) return false;
+            if (mode == BuildMode.Lower && (board.IsWater(x, z) || board.CellHeight(x, z) <= 0)) return false;
+            if (mode == BuildMode.Raise && !board.IsWater(x, z) && board.CellHeight(x, z) >= GameConfig.MaxHeight) return false;
+            return true;
+        }
+
         void TryPlace(int x, int z)
         {
+            if (mode == BuildMode.Raise || mode == BuildMode.Lower)
+            {
+                bool changed = mode == BuildMode.Raise ? board.Raise(x, z) : board.Lower(x, z);
+                if (!changed || GameRoot.I == null) return;
+                if (GameRoot.I.terrain != null) GameRoot.I.terrain.Rebuild(board);
+                GameRoot.I.RefreshFlow();
+                return;
+            }
             if (mode == BuildMode.Hold)
             {
                 army.SetHold(x, z);
@@ -164,7 +184,8 @@ namespace Yonkers
         void ShowGhost(int x, int z, bool ok)
         {
             ghost.SetActive(true);
-            Vector3 pos = board.Center(x, z) + Vector3.up * 0.45f;
+            Vector3 pos = board.Center(x, z);
+            pos.y = board.SurfaceY(x, z) + 0.45f;
             ghost.transform.position = pos;
             if (mode == BuildMode.Tank) ghost.transform.localScale = new Vector3(1.2f, 0.7f, 1.6f);
             else if (mode == BuildMode.Cannon) ghost.transform.localScale = new Vector3(1.15f, 0.55f, 1.35f);
@@ -185,7 +206,8 @@ namespace Yonkers
             else if (mode == BuildMode.Support) radius = 4.6f;
             ring.enabled = radius > 0f;
             if (radius <= 0f) return;
-            Vector3 c = board.Center(x, z) + Vector3.up * 0.08f;
+            Vector3 c = board.Center(x, z);
+            c.y = board.SurfaceY(x, z) + 0.08f;
             for (int i = 0; i < 48; i++)
             {
                 float a = i / 48f * Mathf.PI * 2f;
@@ -199,6 +221,20 @@ namespace Yonkers
             z = 0;
             if (GameRoot.I == null || GameRoot.I.cam == null) return false;
             Ray ray = GameRoot.I.cam.Cam.ScreenPointToRay(Input.mousePosition);
+            float dist = 0.4f;
+            for (int i = 0; i < 90; i++)
+            {
+                Vector3 p = ray.GetPoint(dist);
+                int cx, cz;
+                if (board.WorldToCell(p, out cx, out cz) && p.y <= board.SurfaceY(cx, cz) + 0.2f)
+                {
+                    x = cx;
+                    z = cz;
+                    return true;
+                }
+                dist += 0.7f;
+                if (dist > 130f) break;
+            }
             float enter;
             if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out enter)) return false;
             return board.WorldToCell(ray.GetPoint(enter), out x, out z);

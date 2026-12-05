@@ -23,6 +23,8 @@ namespace Yonkers
         public IsoCam cam;
         public CombatFx fx;
         public HudOverlay hud;
+        public CityVisuals city;
+        public TerrainView terrain;
         RenderTexture miniTex;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -44,8 +46,18 @@ namespace Yonkers
             meta = MetaProgress.Load();
             board = new GridBoard();
             board.Init();
-            var city = gameObject.AddComponent<CityVisuals>();
-            city.Build(board);
+            MapPreset backdrop = MapPreset.Farmland;
+            int backdropSeed = 1;
+            if (meta.mapSeed != 0)
+            {
+                backdrop = (MapPreset)Mathf.Clamp(meta.mapPreset, 0, 3);
+                backdropSeed = meta.mapSeed;
+            }
+            MapGenerator.Generate(board, backdrop, backdropSeed);
+            city = gameObject.AddComponent<CityVisuals>();
+            city.Build(board, backdrop);
+            terrain = gameObject.AddComponent<TerrainView>();
+            terrain.Rebuild(board);
 
             flow = new FlowField();
             defenses = gameObject.AddComponent<Defenses>();
@@ -77,7 +89,7 @@ namespace Yonkers
                 if (splashLeft <= 0f || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))
                     OpenMain();
             }
-            if (phase == RunPhase.Combat && horde != null && horde.IsWaiting)
+            if (phase == RunPhase.Combat && horde != null && horde.PaysIncome)
                 supplies += GameConfig.WaitIncome * Time.deltaTime;
             if (phase == RunPhase.Menu && Input.GetKeyDown(KeyCode.Return)) StartRun();
             if ((phase == RunPhase.Victory || phase == RunPhase.Defeat) && Input.GetKeyDown(KeyCode.Return)) ReturnToMenu();
@@ -106,7 +118,33 @@ namespace Yonkers
         {
             meta.ChooseFaction(index);
             defenses.ShowFaction(FactionCatalog.Color(index));
+            notice = "";
+            phase = RunPhase.MapSelect;
+        }
+
+        public void ConfirmMap(int preset)
+        {
+            int seed = Random.Range(1, 999983);
+            UseMap((MapPreset)Mathf.Clamp(preset, 0, 3), seed);
             StartRun();
+        }
+
+        public void UseMap(MapPreset preset, int seed)
+        {
+            if (seed == 0) seed = 1;
+            meta.mapPreset = (int)preset;
+            meta.mapSeed = seed;
+            meta.Save();
+            board.Init();
+            MapGenerator.Generate(board, preset, seed);
+            if (city != null) city.Build(board, preset);
+            if (terrain != null) terrain.Rebuild(board);
+            if (defenses != null) defenses.Rebuild(board);
+            if (army != null) army.Clear();
+            if (horde != null) horde.Clear();
+            RefreshFlow();
+            if (meta.HasProfile && defenses != null) defenses.ShowFaction(FactionCatalog.Color(meta.faction));
+            if (cam != null) cam.Snap(BaseFocus());
         }
 
         public void LoadGame()
@@ -118,12 +156,10 @@ namespace Yonkers
                 return;
             }
             notice = "";
-            defenses.ShowFaction(FactionCatalog.Color(meta.faction));
-            defenses.ResetForRun();
-            army.Clear();
-            horde.Clear();
+            int seed = meta.mapSeed != 0 ? meta.mapSeed : 1;
+            MapPreset preset = meta.mapSeed != 0 ? (MapPreset)Mathf.Clamp(meta.mapPreset, 0, 3) : MapPreset.Farmland;
+            UseMap(preset, seed);
             phase = RunPhase.Menu;
-            RefreshFlow();
         }
 
         public void ApplyAudio()
@@ -208,11 +244,12 @@ namespace Yonkers
             return true;
         }
 
-        static Vector3 BaseFocus()
+        Vector3 BaseFocus()
         {
+            float y = board != null ? board.SurfaceY(GameConfig.CpX, GameConfig.CpZ) : 0f;
             return new Vector3(
                 (GameConfig.CpX + GameConfig.CpW * 0.5f) * GameConfig.Cell,
-                0f,
+                y,
                 (GameConfig.CpZ + GameConfig.CpH * 0.5f) * GameConfig.Cell);
         }
 

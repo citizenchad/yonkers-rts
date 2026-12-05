@@ -62,6 +62,9 @@ namespace Yonkers
                         if (!board.InBounds(nx, nz)) continue;
                         int ni = board.Index(nx, nz);
                         if (board.blocked[ni] && dist[ni] != 0) continue;
+                    int dh = board.CellHeight(ux, uz) - board.CellHeight(nx, nz);
+                    if (dh < 0) dh = -dh;
+                    if (dh > 1) continue;
                         if (dx != 0 && dz != 0)
                         {
                             if (board.BlockedOrOut(ux + dx, uz) || board.BlockedOrOut(ux, uz + dz))

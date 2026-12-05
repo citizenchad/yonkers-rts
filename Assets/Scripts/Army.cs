@@ -152,8 +152,10 @@ namespace Yonkers
             if (army.board == null) return false;
             Vector3 next = pos + dir * step;
             int nx, nz;
-            if (!army.board.WorldToCell(next, out nx, out nz) || !army.board.WalkableCell(nx, nz)) return false;
-            next.y = 0f;
+            int ox, oz;
+            if (!army.board.WorldToCell(pos, out ox, out oz)) return false;
+            if (!army.board.WorldToCell(next, out nx, out nz) || !army.board.CanStep(ox, oz, nx, nz)) return false;
+            next.y = army.board.SurfaceY(nx, nz);
             transform.position = next;
             return true;
         }
@@ -212,6 +214,7 @@ namespace Yonkers
         {
             if (!CanHold(x, z)) return;
             Vector3 center = board.Center(x, z);
+            center.y = board.SurfaceY(x, z);
             int living = 0;
             for (int i = 0; i < soldiers.Count; i++)
                 if (soldiers[i] != null && soldiers[i].health.current > 0f) living++;
@@ -224,7 +227,8 @@ namespace Yonkers
                 float rad = living <= 1 ? 0f : 0.7f + (slot % 4) * 0.18f;
                 Vector3 spot = center + new Vector3(Mathf.Cos(ang) * rad, 0f, Mathf.Sin(ang) * rad);
                 int hx, hz;
-                if (!board.WorldToCell(spot, out hx, out hz) || !board.WalkableCell(hx, hz)) spot = center;
+                if (!board.WorldToCell(spot, out hx, out hz) || !board.CanStep(x, z, hx, hz)) spot = center;
+                else spot.y = board.SurfaceY(hx, hz);
                 s.hold = spot;
                 slot++;
             }
@@ -234,7 +238,7 @@ namespace Yonkers
                 holdMark.name = "Hold";
                 holdMark.transform.localScale = new Vector3(0.7f, 0.06f, 0.7f);
             }
-            holdMark.transform.position = center + Vector3.up * 0.08f;
+            holdMark.transform.position = center + Vector3.up * 0.12f;
             holdMark.SetActive(true);
         }
 
@@ -286,6 +290,7 @@ namespace Yonkers
             var go = new GameObject(kind.ToString());
             go.transform.SetParent(transform, false);
             Vector3 pos = board.Center(x, z);
+            pos.y = board.SurfaceY(x, z);
             pos.x += Random.Range(-0.15f, 0.15f);
             pos.z += Random.Range(-0.15f, 0.15f);
             go.transform.position = pos;

@@ -24,6 +24,8 @@ namespace Yonkers
         public FactionSlot[] slots;
         public float volume = 0.8f;
         public int volumeSet;
+        public int mapPreset;
+        public int mapSeed;
     }
 
     public class MetaProgress
@@ -37,6 +39,8 @@ namespace Yonkers
         public int runs { get { return data.runs; } set { data.runs = value; } }
         public int faction { get { return data.faction; } set { data.faction = value; } }
         public float volume { get { return data.volume; } set { data.volume = value; } }
+        public int mapPreset { get { return data.mapPreset; } set { data.mapPreset = value; } }
+        public int mapSeed { get { return data.mapSeed; } set { data.mapSeed = value; } }
         public bool HasProfile { get { return data.profile == 1 && data.faction >= 0 && data.faction < FactionCatalog.Count; } }
 
         public static bool FileExists()

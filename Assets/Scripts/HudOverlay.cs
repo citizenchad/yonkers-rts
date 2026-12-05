@@ -42,6 +42,7 @@ namespace Yonkers
             else if (phase == RunPhase.MainMenu) DrawMain();
             else if (phase == RunPhase.Settings) DrawSettings();
             else if (phase == RunPhase.FactionSelect) DrawFactions();
+            else if (phase == RunPhase.MapSelect) DrawMaps();
             else if (phase == RunPhase.Menu) DrawMenu();
             else if (phase == RunPhase.Victory || phase == RunPhase.Defeat) DrawEnd();
             else DrawCombat();
@@ -64,8 +65,9 @@ namespace Yonkers
             }
             if (horde.IsWaiting)
             {
+                string waveLabel = horde.wave == 0 ? "START WAVE" : "NEXT WAVE  " + Clock(horde.TimeUntilNext);
                 Button(new Rect(top.x + 12f * scale, top.y + 32f * scale, top.width - 24f * scale, 36f * scale),
-                    "NEXT WAVE  " + Clock(horde.TimeUntilNext), true, delegate { horde.CallNext(); });
+                    waveLabel, true, delegate { horde.CallNext(); });
             }
             else
             {
@@ -89,7 +91,9 @@ namespace Yonkers
             Rect bottom = new Rect(0f, Screen.height - 124f * scale, Screen.width, 124f * scale);
             Panel(bottom);
             Label(new Rect(16f * scale, bottom.y + 10f * scale, 180f * scale, 28f * scale), "SUP " + Mathf.FloorToInt(root.supplies).ToString("000"), text);
-            Label(new Rect(16f * scale, bottom.y + 36f * scale, 230f * scale, 52f * scale), "Q wall  E gun  F cannon\n1 2 3 units   H hold   X refund", small);
+            Label(new Rect(16f * scale, bottom.y + 36f * scale, 230f * scale, 22f * scale), "Q wall   E gun   F cannon   H hold", small);
+            Button(new Rect(16f * scale, bottom.y + 64f * scale, 100f * scale, 32f * scale), "RAISE", root.build != null && root.build.mode == BuildMode.Raise, delegate { root.build.mode = BuildMode.Raise; });
+            Button(new Rect(122f * scale, bottom.y + 64f * scale, 100f * scale, 32f * scale), "LOWER", root.build != null && root.build.mode == BuildMode.Lower, delegate { root.build.mode = BuildMode.Lower; });
 
             float bx = 250f * scale;
             Button(new Rect(bx, bottom.y + 14f * scale, 110f * scale, 36f * scale), "WALL  8", root.build != null && root.build.mode == BuildMode.Wall, delegate { root.build.mode = BuildMode.Wall; });
@@ -234,6 +238,39 @@ namespace Yonkers
             }
             if (Button(new Rect(card.x + 28f * scale, card.y + card.height - 52f * scale, 140f * scale, 36f * scale), "BACK", false, null))
                 root.OpenMain();
+        }
+
+        void DrawMaps()
+        {
+            GameRoot root = GameRoot.I;
+            Rect card = new Rect((Screen.width - 560f * scale) * 0.5f, (Screen.height - 520f * scale) * 0.5f, 560f * scale, 520f * scale);
+            Panel(card);
+            big.alignment = TextAnchor.MiddleCenter;
+            Label(new Rect(card.x, card.y + 14f * scale, card.width, 44f * scale), "MAP", big);
+            big.alignment = TextAnchor.UpperLeft;
+            small.alignment = TextAnchor.MiddleCenter;
+            Label(new Rect(card.x, card.y + 58f * scale, card.width, 22f * scale), "A NEW FIELD EACH RUN", small);
+            small.alignment = TextAnchor.UpperLeft;
+            string[] names = { "FARMLAND", "HILLS", "FLOODED SWAMP", "BOTTLENECK" };
+            string[] blurbs =
+            {
+                "Open crops and dirt roads.",
+                "Low ridges with walkable slopes.",
+                "Shallow water. Less ground to build on.",
+                "A ridge with four gaps."
+            };
+            for (int i = 0; i < names.Length; i++)
+            {
+                int index = i;
+                Rect row = new Rect(card.x + 28f * scale, card.y + 96f * scale + i * 86f * scale, card.width - 56f * scale, 44f * scale);
+                if (Button(row, names[i], false, null))
+                    root.ConfirmMap(index);
+                small.alignment = TextAnchor.MiddleCenter;
+                Label(new Rect(row.x, row.y + row.height + 2f * scale, row.width, 20f * scale), blurbs[i], small);
+                small.alignment = TextAnchor.UpperLeft;
+            }
+            if (Button(new Rect(card.x + 28f * scale, card.y + card.height - 52f * scale, 140f * scale, 36f * scale), "BACK", false, null))
+                root.BeginNewGame();
         }
 
         void DrawSettings()

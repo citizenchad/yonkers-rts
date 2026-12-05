@@ -117,15 +117,17 @@ namespace Yonkers
             Vector3 next = pos + wish * speed * mul * dt;
             int nx, nz;
             bool inside = horde.board.WorldToCell(next, out nx, out nz);
-            if (!inside || !horde.board.WalkableCell(nx, nz))
+            if (!inside || !horde.board.CanStep(cx, cz, nx, nz))
             {
                 Vector3 slideX = new Vector3(next.x, pos.y, pos.z);
                 Vector3 slideZ = new Vector3(pos.x, pos.y, next.z);
                 int sx, sz;
-                if (horde.board.WorldToCell(slideX, out sx, out sz) && horde.board.WalkableCell(sx, sz)) next = slideX;
-                else if (horde.board.WorldToCell(slideZ, out sx, out sz) && horde.board.WalkableCell(sx, sz)) next = slideZ;
+                if (horde.board.WorldToCell(slideX, out sx, out sz) && horde.board.CanStep(cx, cz, sx, sz)) next = slideX;
+                else if (horde.board.WorldToCell(slideZ, out sx, out sz) && horde.board.CanStep(cx, cz, sx, sz)) next = slideZ;
                 else next = pos;
             }
+            int fx, fz;
+            if (horde.board.WorldToCell(next, out fx, out fz)) next.y = horde.board.SurfaceY(fx, fz);
             transform.position = next;
             Bob();
         }
@@ -199,6 +201,11 @@ namespace Yonkers
 
         public int Alive { get { return active.Count; } }
         public bool IsWaiting { get { return waiting && !allSpawned; } }
+
+        public bool PaysIncome
+        {
+            get { return waiting && !allSpawned && (wave > 0 || timer < GameConfig.DelayBefore[0]); }
+        }
 
         public int Inbound
         {
@@ -331,7 +338,7 @@ namespace Yonkers
             if (waiting)
             {
                 timer += dt;
-                if (wave < GameConfig.DelayBefore.Length && timer >= GameConfig.DelayBefore[wave])
+                if (wave > 0 && wave < GameConfig.DelayBefore.Length && timer >= GameConfig.DelayBefore[wave])
                 {
                     waiting = false;
                     spawning = true;
@@ -411,6 +418,7 @@ namespace Yonkers
                 if (board.WalkableCell(x, z)) break;
             }
             Vector3 pos = board.Center(x, z);
+            pos.y = board.SurfaceY(x, z);
             pos.x += Random.Range(-0.2f, 0.2f);
             pos.z += Random.Range(-0.2f, 0.2f);
             ZombieKind kind = ZombieKind.Walker;
