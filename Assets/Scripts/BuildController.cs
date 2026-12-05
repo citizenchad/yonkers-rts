@@ -13,6 +13,7 @@ namespace Yonkers
         bool dragging;
         int dragX;
         int dragZ;
+        GameObject[] lineGhosts;
 
         public void Init(GridBoard grid, Defenses defense, Army soldiers)
         {
@@ -95,11 +96,11 @@ namespace Yonkers
                 ghost.SetActive(false);
                 ring.enabled = false;
                 if (Input.GetMouseButtonUp(0)) dragging = false;
+                if (!dragging) HideLine();
                 return;
             }
 
             bool ok = CanUse(x, z);
-            ShowGhost(x, z, ok);
             ShowRing(x, z);
 
             if (mode == BuildMode.Wall)
@@ -110,13 +111,25 @@ namespace Yonkers
                     dragX = x;
                     dragZ = z;
                 }
+                if (dragging)
+                {
+                    ghost.SetActive(false);
+                    ShowWallLine(dragX, dragZ, x, z);
+                }
+                else ShowGhost(x, z, ok);
                 if (Input.GetMouseButtonUp(0) && dragging)
                 {
-                    if (!overHud) PlaceLine(dragX, dragZ, x, z);
+                    if (!overHud) PlaceWallLine(dragX, dragZ, x, z);
                     dragging = false;
+                    HideLine();
                 }
             }
-            else if (Input.GetMouseButtonDown(0) && !overHud && ok)
+            else
+            {
+                HideLine();
+                ShowGhost(x, z, ok);
+            }
+            if (mode != BuildMode.Wall && Input.GetMouseButtonDown(0) && !overHud && ok)
             {
                 TryPlace(x, z);
             }
@@ -220,25 +233,77 @@ namespace Yonkers
             GameRoot.I.supplies -= padCost;
         }
 
-        void PlaceLine(int x0, int z0, int x1, int z1)
+        public void ShowWallLine(int x0, int z0, int x1, int z1)
         {
-            if (Mathf.Abs(x1 - x0) < Mathf.Abs(z1 - z0)) x1 = x0;
-            else z1 = z0;
+            bool alongX = Mathf.Abs(x1 - x0) >= Mathf.Abs(z1 - z0);
+            if (alongX) z1 = z0;
+            else x1 = x0;
+            EnsureLine();
+            int shown = 0;
+            int x = x0;
+            int z = z0;
+            int stepX = x0 == x1 ? 0 : (x1 > x0 ? 1 : -1);
+            int stepZ = z0 == z1 ? 0 : (z1 > z0 ? 1 : -1);
+            for (int n = 0; n < lineGhosts.Length; n++)
+            {
+                var ghostLine = lineGhosts[shown];
+                ghostLine.SetActive(true);
+                Vector3 pos = board.Center(x, z);
+                pos.y = board.SurfaceY(x, z) + 0.45f;
+                ghostLine.transform.position = pos;
+                ghostLine.transform.rotation = alongX ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
+                bool open = defenses.CanOccupy(x, z);
+                var rend = ghostLine.GetComponent<Renderer>();
+                rend.material.color = open ? new Color(0.78f, 0.66f, 0.38f, 1f) : new Color(0.75f, 0.28f, 0.2f, 1f);
+                shown++;
+                if (x == x1 && z == z1) break;
+                x += stepX;
+                z += stepZ;
+            }
+            for (int i = shown; i < lineGhosts.Length; i++) lineGhosts[i].SetActive(false);
+        }
+
+        public void PlaceWallLine(int x0, int z0, int x1, int z1)
+        {
+            HideLine();
+            bool alongX = Mathf.Abs(x1 - x0) >= Mathf.Abs(z1 - z0);
+            if (alongX) z1 = z0;
+            else x1 = x0;
             int stepX = x0 == x1 ? 0 : (x1 > x0 ? 1 : -1);
             int stepZ = z0 == z1 ? 0 : (z1 > z0 ? 1 : -1);
             int x = x0;
             int z = z0;
-            for (int n = 0; n < 24; n++)
+            for (int n = 0; n < 48; n++)
             {
                 int wallCost = FactionCatalog.WallCost(FactionCatalog.Active());
-                if (defenses.CanOccupy(x, z) && GameRoot.I.supplies >= wallCost && defenses.WallCount < 70)
+                if (defenses.CanOccupy(x, z) && GameRoot.I.supplies >= wallCost && defenses.WallCount < 200)
                 {
-                    if (defenses.PlaceWall(x, z, false)) GameRoot.I.supplies -= wallCost;
+                    if (defenses.PlaceWall(x, z, false, alongX)) GameRoot.I.supplies -= wallCost;
                 }
                 if (x == x1 && z == z1) break;
                 x += stepX;
                 z += stepZ;
             }
+        }
+
+        void EnsureLine()
+        {
+            if (lineGhosts != null) return;
+            lineGhosts = new GameObject[48];
+            for (int i = 0; i < lineGhosts.Length; i++)
+            {
+                lineGhosts[i] = ProcMesh.Visual(ProcMesh.CubeMesh(), ProcMesh.MakeLit(new Color(0.78f, 0.66f, 0.38f), 0f, 0.12f), transform, Vector3.zero, 1f);
+                lineGhosts[i].name = "WallGhost";
+                lineGhosts[i].SetActive(false);
+                lineGhosts[i].transform.localScale = new Vector3(1.02f, 0.72f, 0.7f);
+            }
+        }
+
+        void HideLine()
+        {
+            if (lineGhosts == null) return;
+            for (int i = 0; i < lineGhosts.Length; i++)
+                if (lineGhosts[i] != null) lineGhosts[i].SetActive(false);
         }
 
         void ShowGhost(int x, int z, bool ok)

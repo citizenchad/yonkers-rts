@@ -88,14 +88,14 @@ namespace Yonkers
             for (int x = GameConfig.YardMinX; x <= GameConfig.YardMaxX; x++)
             {
                 if (x >= GameConfig.CpX && x < GameConfig.CpX + GameConfig.CpW) continue;
-                PlaceWall(x, GameConfig.YardMinZ, true);
-                PlaceWall(x, GameConfig.YardMaxZ, true);
+                PlaceWall(x, GameConfig.YardMinZ, true, true);
+                PlaceWall(x, GameConfig.YardMaxZ, true, true);
             }
             for (int z = GameConfig.YardMinZ + 1; z <= GameConfig.YardMaxZ - 1; z++)
             {
                 if (z >= GameConfig.CpZ && z < GameConfig.CpZ + GameConfig.CpH) continue;
-                PlaceWall(GameConfig.YardMinX, z, true);
-                PlaceWall(GameConfig.YardMaxX, z, true);
+                PlaceWall(GameConfig.YardMinX, z, true, false);
+                PlaceWall(GameConfig.YardMaxX, z, true, false);
             }
             Touch();
         }
@@ -154,11 +154,12 @@ namespace Yonkers
             return null;
         }
 
-        public bool PlaceWall(int x, int z, bool starter)
+        public bool PlaceWall(int x, int z, bool starter, bool alongX)
         {
             if (!CanOccupy(x, z)) return false;
             int faction = FactionCatalog.Active();
             var wall = Make<Wall>("Wall", x, z, 1, 1, FactionCatalog.WallHp(faction), ProcMesh.WallMesh(), ProcMesh.Concrete(), 0f);
+            if (!alongX) wall.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             wall.starter = starter;
             wall.tier = 0;
             wall.cost = FactionCatalog.WallCost(faction);

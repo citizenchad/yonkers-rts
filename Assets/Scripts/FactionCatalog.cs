@@ -175,6 +175,21 @@ namespace Yonkers
             return kind == UnitKind.Scout || kind == UnitKind.Gunship || kind == UnitKind.Fighter;
         }
 
+        public static float Fuel(UnitKind kind)
+        {
+            if (kind == UnitKind.Gunship) return 26f;
+            if (kind == UnitKind.Scout) return 20f;
+            if (kind == UnitKind.Fighter) return 14f;
+            return 0f;
+        }
+
+        public static float Cruise(UnitKind kind)
+        {
+            if (kind == UnitKind.Gunship) return 3.6f;
+            if (kind == UnitKind.Fighter) return 4.8f;
+            return 5.4f;
+        }
+
         public static bool Splashes(UnitKind kind)
         {
             return kind == UnitKind.Tank || kind == UnitKind.Artillery;
@@ -218,15 +233,15 @@ namespace Yonkers
             }
             else if (kind == UnitKind.Scout)
             {
-                hp = 78f; range = 12f; damage = 9f; interval = 0.24f; cost = 18; speed = 6.6f; leash = 20f; train = 3.2f; cap = 8;
+                hp = 84f; range = 13f; damage = 11f; interval = 0.22f; cost = 11; speed = 7.4f; leash = 28f; train = 3f; cap = 8;
             }
             else if (kind == UnitKind.Gunship)
             {
-                hp = 165f; range = 9f; damage = 18f; interval = 0.42f; cost = 36; speed = 4.3f; leash = 16f; train = 6.2f; cap = 4;
+                hp = 200f; range = 10f; damage = 22f; interval = 0.4f; cost = 22; speed = 5.1f; leash = 22f; train = 5.6f; cap = 4;
             }
             else if (kind == UnitKind.Fighter)
             {
-                hp = 120f; range = 10.5f; damage = 13f; interval = 0.3f; cost = 28; speed = 5.5f; leash = 18f; train = 5.4f; cap = 6;
+                hp = 110f; range = 11f; damage = 12f; interval = 0.3f; cost = 15; speed = 6.3f; leash = 20f; train = 4.8f; cap = 6;
             }
         }
 

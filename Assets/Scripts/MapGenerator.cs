@@ -94,7 +94,7 @@ namespace Yonkers
                     }
                     else if (preset == MapPreset.Swamp)
                     {
-                        if (rim || NearPost(x, z) <= 6)
+                        if (rim || NearPost(x, z) <= 8)
                         {
                             board.surface[i] = InYard(x, z) ? GridBoard.SurfaceDirt : GridBoard.SurfaceGrass;
                             board.height[i] = 1;
@@ -213,18 +213,22 @@ namespace Yonkers
 
         public static bool InField(int x, int z)
         {
-            bool west = x >= 1 && x <= 15;
-            bool east = x >= 20 && x <= 34;
-            bool south = z >= 1 && z <= 13;
-            bool north = z >= 30 && z <= 42;
+            int cx = GameConfig.CpX + 1;
+            int cz = GameConfig.CpZ + 1;
+            bool west = x >= 2 && x <= cx - 6;
+            bool east = x >= cx + 6 && x <= GameConfig.Width - 3;
+            bool south = z >= 2 && z <= cz - 6;
+            bool north = z >= cz + 6 && z <= GameConfig.Height - 3;
             return (west || east) && (south || north);
         }
 
         public static bool InRoad(int x, int z)
         {
-            bool ns = x >= 16 && x <= 19 && (z <= 13 || z >= 30);
-            bool ew = z >= 20 && z <= 23 && (x <= 9 || x >= 26);
-            return ns || ew;
+            int cx = GameConfig.CpX;
+            int cz = GameConfig.CpZ;
+            bool ns = x >= cx && x < cx + 3 && z > 1 && z < GameConfig.Height - 2;
+            bool ew = z >= cz && z < cz + 3 && x > 1 && x < GameConfig.Width - 2;
+            return (ns || ew) && !InYard(x, z);
         }
 
         public static int NearPost(int x, int z)
@@ -241,7 +245,7 @@ namespace Yonkers
         static bool OnRidge(int x, int z)
         {
             int d = NearPost(x, z);
-            return d >= 8 && d <= 10;
+            return d >= 16 && d <= 19;
         }
 
         static bool InCorridor(int x, int z)

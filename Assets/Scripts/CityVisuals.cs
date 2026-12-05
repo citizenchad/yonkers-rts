@@ -34,39 +34,42 @@ namespace Yonkers
 
             if (preset == MapPreset.Farmland)
             {
-                Field(board, root.transform, wheat, 1f, 15f, 1f, 13f, 11);
-                Field(board, root.transform, wheat, 20f, 35f, 1f, 13f, 17);
-                Field(board, root.transform, wheat, 1f, 15f, 30f, 43f, 23);
-                Field(board, root.transform, wheat, 20f, 35f, 30f, 43f, 29);
+                int cx = GameConfig.CpX + 1;
+                int cz = GameConfig.CpZ + 1;
+                Field(board, root.transform, wheat, 2f, cx - 6f, 2f, cz - 6f, 11);
+                Field(board, root.transform, wheat, cx + 6f, GameConfig.Width - 3f, 2f, cz - 6f, 17);
+                Field(board, root.transform, wheat, 2f, cx - 6f, cz + 6f, GameConfig.Height - 3f, 23);
+                Field(board, root.transform, wheat, cx + 6f, GameConfig.Width - 3f, cz + 6f, GameConfig.Height - 3f, 29);
 
                 var posts = new List<ProcMesh.Stamp>();
                 var rails = new List<ProcMesh.Stamp>();
-                FenceRow(board, posts, rails, true, 14, 2, 33);
-                FenceRow(board, posts, rails, true, 29, 2, 33);
-                FenceRow(board, posts, rails, false, 10, 2, 41);
-                FenceRow(board, posts, rails, false, 25, 2, 41);
+                int x0 = GameConfig.BuildMinX - 1;
+                int x1 = GameConfig.BuildMaxX + 1;
+                int z0 = GameConfig.BuildMinZ - 1;
+                int z1 = GameConfig.BuildMaxZ + 1;
+                FenceRow(board, posts, rails, true, z0, x0, x1);
+                FenceRow(board, posts, rails, true, z1, x0, x1);
+                FenceRow(board, posts, rails, false, x0, z0, z1);
+                FenceRow(board, posts, rails, false, x1, z0, z1);
                 DropBake(root.transform, "FencePosts", wood, posts);
                 DropBake(root.transform, "FenceRails", wood, rails);
 
                 for (int i = 0; i < Trees.Length; i += 2)
                     Plant(board, root.transform, canopy, trunk, Trees[i], Trees[i + 1]);
 
-                Hay(board, root.transform, hay, 8, 11);
-                Hay(board, root.transform, hay, 27, 9);
-                Hay(board, root.transform, hay, 6, 34);
-                Hay(board, root.transform, hay, 29, 33);
+                Hay(board, root.transform, hay, 8, 12);
+                Hay(board, root.transform, hay, GameConfig.Width - 8, 10);
+                Hay(board, root.transform, hay, 7, GameConfig.Height - 10);
+                Hay(board, root.transform, hay, GameConfig.Width - 9, GameConfig.Height - 9);
                 Barn(board, root.transform, barn, wood, 3, 4);
-                Silo(board, root.transform, wood, 31, 35);
-                Shed(board, root.transform, wood, barn, 30, 4);
-                YardLight(root.transform, Sit(board, 12, 16, 12.2f, 16.2f));
-                YardLight(root.transform, Sit(board, 23, 27, 23.8f, 27.4f));
+                Silo(board, root.transform, wood, GameConfig.Width - 6, GameConfig.Height - 6);
+                Shed(board, root.transform, wood, barn, GameConfig.Width - 7, 4);
+                YardLight(root.transform, Sit(board, x0, z0, x0 + 0.2f, z0 + 0.2f));
+                YardLight(root.transform, Sit(board, x1, z1, x1 - 0.2f, z1 - 0.2f));
                 Smoke(root.transform, Sit(board, 5, 6, 5.2f, 6.4f) + Vector3.up * 3.2f);
-                Smoke(root.transform, Sit(board, 32, 36, 32.2f, 36.2f) + Vector3.up * 4.5f);
+                Smoke(root.transform, new Vector3(GameConfig.Width - 5f, board.SurfaceY(GameConfig.Width - 6, GameConfig.Height - 6) + 4.5f, GameConfig.Height - 5f));
             }
-            else
-            {
-                ScatterTrees(board, preset, root.transform, canopy, trunk);
-            }
+            ScatterTrees(board, preset, root.transform, canopy, trunk);
             Dress(board, preset, root.transform);
 
             Shader zoneShader = Shader.Find("Legacy Shaders/Transparent/Diffuse");
@@ -118,9 +121,10 @@ namespace Yonkers
                         if (dx < 0) dx = -dx;
                         if (dz < 0) dz = -dz;
                         int cheb = dx > dz ? dx : dz;
-                        if (dx <= 1 || dz <= 1 || (cheb >= 7 && cheb <= 11)) continue;
+                        if (dx <= 1 || dz <= 1 || (cheb >= 15 && cheb <= 20)) continue;
                     }
-                    if (Hash(x, z) % 9 != 0) continue;
+                    int every = preset == MapPreset.Farmland ? 16 : 9;
+                    if (Hash(x, z) % every != 0) continue;
                     Plant(board, parent, canopy, trunk, x, z);
                 }
             }
@@ -131,7 +135,8 @@ namespace Yonkers
             float w = x1 - x0;
             float d = z1 - z0;
             var clumps = new List<ProcMesh.Stamp>();
-            for (int i = 0; i < 46; i++)
+            int count = Mathf.Clamp(Mathf.RoundToInt(w * d / 16f), 20, 64);
+            for (int i = 0; i < count; i++)
             {
                 float x = x0 + 0.6f + Hash(seed, i) % 1000 / 1000f * (w - 1.2f);
                 float z = z0 + 0.6f + Hash(i, seed) % 1000 / 1000f * (d - 1.2f);
@@ -155,7 +160,7 @@ namespace Yonkers
             {
                 int x = horizontal ? i : fixedCoord;
                 int z = horizontal ? fixedCoord : i;
-                bool road = (horizontal && x >= 16 && x <= 19) || (!horizontal && z >= 20 && z <= 23);
+                bool road = (horizontal && x >= GameConfig.CpX && x < GameConfig.CpX + 3) || (!horizontal && z >= GameConfig.CpZ && z < GameConfig.CpZ + 3);
                 bool gap = Hash(x, z) % 5 == 0;
                 if (road || gap || board.InBuildZone(x, z)) continue;
                 board.BlockStatic(x, z);

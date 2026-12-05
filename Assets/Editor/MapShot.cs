@@ -85,13 +85,25 @@ namespace Yonkers.EditorTools
                 ShowFaction(root, 2, "faction-air", ProducerKind.Airport, UnitKind.Scout);
                 ShowFaction(root, 1, "faction-balanced", ProducerKind.Barracks, UnitKind.Rifle);
                 ShowFaction(root, 0, "faction-ground", ProducerKind.Plant, UnitKind.Tank);
-                bool raised = root.board.Raise(15, 20);
+                bool raised = root.board.Raise(GameConfig.BuildMinX + 2, GameConfig.BuildMinZ + 3);
                 if (root.terrain != null) root.terrain.Rebuild(root.board);
                 root.RefreshFlow();
-                log.AppendLine("terraform " + raised + " height " + root.board.CellHeight(15, 20) + " terrain " + (GameObject.Find("Terrain") != null));
+                log.AppendLine("terraform " + raised + " height " + root.board.CellHeight(GameConfig.BuildMinX + 2, GameConfig.BuildMinZ + 3) + " terrain " + (GameObject.Find("Terrain") != null));
+                int wx = GameConfig.YardMinX + 2;
+                int wz = GameConfig.YardMinZ + 2;
+                root.build.mode = BuildMode.Wall;
+                root.build.ShowWallLine(wx, wz, wx, wz + 6);
+                if (root.cam != null)
+                {
+                    root.cam.distance = 28f;
+                    root.cam.Snap(new Vector3(wx + 0.5f, 0f, wz + 3f));
+                }
+                Shot("wall-drag");
+                root.build.PlaceWallLine(wx, wz, wx, wz + 6);
+                Shot("wall-line");
+                bool wall = root.defenses.At(wx, wz + 1) is Wall;
+                bool gun = root.defenses.PlaceTurret(wx + 2, wz + 2);
                 bool waiting = root.horde != null && root.horde.IsWaiting && root.horde.wave == 0;
-                bool wall = root.defenses.PlaceWall(20, 23, false);
-                bool gun = root.defenses.PlaceTurret(21, 24);
                 log.AppendLine("placed phase " + root.phase + " firstWaveHeld " + waiting + " wall " + wall + " turret " + gun + " " + MeshLine());
                 Shot("placed");
                 if (root.horde != null) root.horde.CallNext();
@@ -144,19 +156,57 @@ namespace Yonkers.EditorTools
             root.meta.data.profile = 1;
             root.meta.faction = faction;
             root.BeginPlacement(0);
-            int x = 18;
-            int z = 22;
-            if (!MapGenerator.CanHost(root.board, x, z)) { x = 16; z = 20; }
+            int x = GameConfig.Width / 2;
+            int z = GameConfig.Height / 2;
+            if (!MapGenerator.CanHost(root.board, x, z)) { x = GameConfig.CpX; z = GameConfig.CpZ; }
             root.CommitBase(x, z);
-            bool built = root.defenses.PlaceProducer(pad, 13, 18);
-            bool unitOk = root.army.Deploy(unit, 16, 20);
+            int px = GameConfig.BuildMinX + 2;
+            int pz = GameConfig.BuildMinZ + 2;
+            bool built = root.defenses.PlaceProducer(pad, px, pz);
+            bool unitOk = root.army.Deploy(unit, px + 3, pz + 2);
             if (root.cam != null)
             {
-                root.cam.distance = 34f;
+                root.cam.distance = 36f;
                 root.cam.Snap(new Vector3(GameConfig.CpX + 1f, 0f, GameConfig.CpZ + 1f));
             }
             log.AppendLine(shot + " built " + built + " unit " + unitOk + " phase " + root.phase);
             Shot(shot);
+            if (unit == UnitKind.Scout && unitOk) CaptureFlight(root);
+        }
+
+        static void CaptureFlight(GameRoot root)
+        {
+            Soldier plane = root.army.First(UnitKind.Scout);
+            if (plane == null)
+            {
+                log.AppendLine("flight missing");
+                return;
+            }
+            float y0 = plane.transform.position.y;
+            for (int i = 0; i < 12; i++) plane.Tick(0.12f);
+            log.AppendLine("takeoff y " + y0.ToString("0.00") + " -> " + plane.transform.position.y.ToString("0.00") + " flight " + plane.flight + " fuel " + plane.fuel.ToString("0.0"));
+            FramePlane(root, plane.transform);
+            Shot("plane-takeoff");
+            for (int i = 0; i < 18; i++) plane.Tick(0.12f);
+            log.AppendLine("flying flight " + plane.flight + " y " + plane.transform.position.y.ToString("0.00") + " fuel " + plane.fuel.ToString("0.0"));
+            FramePlane(root, plane.transform);
+            Shot("plane-fly");
+            plane.fuel = 0.3f;
+            for (int i = 0; i < 8; i++) plane.Tick(0.12f);
+            log.AppendLine("rtb flight " + plane.flight + " fuel " + plane.fuel.ToString("0.0") + " dist " + Vector3.Distance(plane.transform.position, plane.hold).ToString("0.0"));
+            FramePlane(root, plane.transform);
+            Shot("plane-rtb");
+            for (int i = 0; i < 40; i++) plane.Tick(0.15f);
+            log.AppendLine("after rtb flight " + plane.flight + " fuel " + plane.fuel.ToString("0.0") + " y " + plane.transform.position.y.ToString("0.00"));
+        }
+
+        static void FramePlane(GameRoot root, Transform plane)
+        {
+            if (root.cam == null || plane == null) return;
+            Camera cam = root.cam.Cam;
+            Vector3 pos = plane.position;
+            cam.transform.position = pos + new Vector3(-6.5f, 4.5f, -6.5f);
+            cam.transform.LookAt(pos);
         }
 
         static string OutDir()

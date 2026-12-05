@@ -45,7 +45,7 @@ namespace Yonkers
                 move -= fwd * Input.GetAxis("Mouse Y") * 1.1f;
             }
             focus += move * 18f * dt;
-            distance = Mathf.Clamp(distance - Input.GetAxis("Mouse ScrollWheel") * 20f, 28f, 64f);
+            distance = Mathf.Clamp(distance - Input.GetAxis("Mouse ScrollWheel") * 20f, 28f, 120f);
             shake = Mathf.MoveTowards(shake, 0f, dt * 2.4f);
 
             focus.x = Mathf.Clamp(focus.x, 4f, GameConfig.Width - 4f);
@@ -64,7 +64,7 @@ namespace Yonkers
             transform.position = pos;
             cam.fieldOfView = 32f;
             cam.nearClipPlane = 0.2f;
-            cam.farClipPlane = 140f;
+            cam.farClipPlane = 260f;
             RenderSettings.fogStartDistance = distance * 1.05f;
             RenderSettings.fogEndDistance = distance * 2.8f;
         }

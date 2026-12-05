@@ -18,12 +18,21 @@ namespace Yonkers
         public Vector3 hold;
         public Vector3 aidPoint;
         public bool flying;
+        public float fuel;
+        public float fuelMax;
+        public int flight;
         public ZombieAgent target;
         public Army army;
 
         public void Tick(float dt)
         {
-            if (health == null || health.current <= 0f || army == null || army.horde == null) return;
+            if (health == null || health.current <= 0f || army == null) return;
+            if (flying)
+            {
+                TickFlight(dt);
+                return;
+            }
+            if (army.horde == null) return;
             cooldown -= dt;
             retarget -= dt;
             if (retarget <= 0f)
@@ -164,6 +173,101 @@ namespace Yonkers
             return true;
         }
 
+        void TickFlight(float dt)
+        {
+            float ground = GroundY();
+            float cruise = ground + FactionCatalog.Cruise(kind);
+            if (flight == 4)
+            {
+                fuel = Mathf.Min(fuelMax, fuel + dt * fuelMax * 0.5f);
+                Vector3 pad = hold;
+                pad.y = ground + 0.12f;
+                transform.position = Vector3.MoveTowards(transform.position, pad, speed * dt);
+                transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+                if (fuel >= fuelMax - 0.05f)
+                {
+                    fuel = fuelMax;
+                    flight = 1;
+                }
+                return;
+            }
+
+            fuel -= dt;
+            if (fuel < 0f) fuel = 0f;
+            if (flight != 3 && fuel <= ReturnFuel()) flight = 3;
+
+            if (flight <= 1)
+            {
+                Vector3 launch = hold + transform.forward * 12f;
+                Fly(dt, launch, cruise);
+                if (transform.position.y >= cruise - 0.3f) flight = 2;
+                return;
+            }
+
+            if (flight == 3)
+            {
+                float dist = Flat(hold, transform.position);
+                Fly(dt, hold, dist > 5f ? cruise : ground + 0.15f);
+                if (dist < 1.5f && transform.position.y <= ground + 0.75f) flight = 4;
+                return;
+            }
+
+            cooldown -= dt;
+            retarget -= dt;
+            if (retarget <= 0f && army.horde != null)
+            {
+                retarget = 0.25f;
+                target = army.horde.FindNearest(transform.position, leash);
+            }
+            if (target != null && target.dead) target = null;
+            if (target != null)
+            {
+                Vector3 aim = target.transform.position - transform.position;
+                aim.y = 0f;
+                if (aim.magnitude <= range && Vector3.Dot(transform.forward, aim.normalized) > 0.4f) Fire();
+                Vector3 run = target.transform.position + transform.forward * 8f;
+                Fly(dt, run, cruise);
+            }
+            else
+            {
+                float spin = Time.time * 0.65f + hold.x;
+                Vector3 orbit = hold + new Vector3(Mathf.Cos(spin) * 8f, 0f, Mathf.Sin(spin) * 8f);
+                Fly(dt, orbit, cruise);
+            }
+        }
+
+        float ReturnFuel()
+        {
+            return Flat(hold, transform.position) / Mathf.Max(1.5f, speed) + 2.4f;
+        }
+
+        float GroundY()
+        {
+            int x, z;
+            if (army.board != null && army.board.WorldToCell(transform.position, out x, out z))
+                return army.board.SurfaceY(x, z);
+            return hold.y;
+        }
+
+        void Fly(float dt, Vector3 dest, float altitude)
+        {
+            Vector3 pos = transform.position;
+            Vector3 flat = dest - pos;
+            flat.y = 0f;
+            Vector3 prev = transform.forward;
+            prev.y = 0f;
+            Vector3 dir = flat.sqrMagnitude > 0.04f ? flat.normalized : (prev.sqrMagnitude > 0.01f ? prev.normalized : Vector3.forward);
+            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            float climb = Mathf.Clamp((altitude - pos.y) * 10f, -20f, 24f);
+            float bank = Mathf.Clamp(-Vector3.SignedAngle(prev.sqrMagnitude > 0.01f ? prev : dir, dir, Vector3.up) * 0.45f, -32f, 32f);
+            transform.rotation = Quaternion.Euler(climb, yaw, bank);
+            Vector3 next = pos + new Vector3(dir.x, 0f, dir.z) * (speed * dt);
+            next.y = Mathf.MoveTowards(pos.y, altitude, speed * 0.65f * dt);
+            next.x = Mathf.Clamp(next.x, 1.5f, GameConfig.Width - 1.5f);
+            next.z = Mathf.Clamp(next.z, 1.5f, GameConfig.Height - 1.5f);
+            transform.position = next;
+        }
+
         static float Flat(Vector3 a, Vector3 b)
         {
             float dx = a.x - b.x;
@@ -198,6 +302,16 @@ namespace Yonkers
         public bool CanSpawn(UnitKind kind)
         {
             return Count(kind) < FactionCatalog.Cap(FactionCatalog.Active(), kind);
+        }
+
+        public Soldier First(UnitKind kind)
+        {
+            for (int i = 0; i < soldiers.Count; i++)
+            {
+                Soldier s = soldiers[i];
+                if (s != null && s.kind == kind && s.health != null && s.health.current > 0f) return s;
+            }
+            return null;
         }
 
         public bool Any()
@@ -295,10 +409,10 @@ namespace Yonkers
             Vector3 pos = board.Center(x, z);
             if (fly)
             {
-                pos.x = (x + 1f) * GameConfig.Cell;
-                pos.z = (z + 1f) * GameConfig.Cell;
+                pos.x = (x + 0.5f) * GameConfig.Cell;
+                pos.z = (z + 0.5f) * GameConfig.Cell;
             }
-            pos.y = board.SurfaceY(x, z) + (fly ? 3.4f : 0f);
+            pos.y = board.SurfaceY(x, z) + (fly ? 0.2f : 0f);
             if (!fly)
             {
                 pos.x += Random.Range(-0.12f, 0.12f);
@@ -308,6 +422,13 @@ namespace Yonkers
             var soldier = go.AddComponent<Soldier>();
             soldier.kind = kind;
             soldier.flying = fly;
+            if (fly)
+            {
+                soldier.fuelMax = FactionCatalog.Fuel(kind);
+                soldier.fuel = soldier.fuelMax;
+                soldier.flight = 1;
+                go.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+            }
             soldier.health = go.AddComponent<Health>();
             soldier.health.Init(hp);
             soldier.range = range;

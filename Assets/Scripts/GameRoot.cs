@@ -168,7 +168,7 @@ namespace Yonkers
             if (defenses != null) defenses.ClearBuilt();
             if (cam != null)
             {
-                cam.distance = 62f;
+                cam.distance = 102f;
                 cam.Snap(new Vector3(GameConfig.Width * 0.5f, 0f, GameConfig.Height * 0.5f));
             }
         }

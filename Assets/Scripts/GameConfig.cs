@@ -69,26 +69,26 @@ namespace Yonkers
     // Open farm. The command post sits in the middle. The yard around it is the build area.
     public static class GameConfig
     {
-        public const int Width = 36;
-        public const int Height = 44;
+        public const int Width = 56;
+        public const int Height = 68;
         public const float Cell = 1f;
         public const float HeightStep = 0.5f;
         public const int MaxHeight = 5;
 
-        public const int BuildMinX = 11;
-        public const int BuildMaxX = 24;
-        public const int BuildMinZ = 15;
-        public const int BuildMaxZ = 28;
+        public const int BuildMinX = 20;
+        public const int BuildMaxX = 33;
+        public const int BuildMinZ = 26;
+        public const int BuildMaxZ = 39;
 
-        public const int CpX = 17;
-        public const int CpZ = 21;
+        public const int CpX = 26;
+        public const int CpZ = 32;
         public const int CpW = 2;
         public const int CpH = 2;
 
-        public const int YardMinX = 12;
-        public const int YardMaxX = 23;
-        public const int YardMinZ = 17;
-        public const int YardMaxZ = 26;
+        public const int YardMinX = 21;
+        public const int YardMaxX = 32;
+        public const int YardMinZ = 27;
+        public const int YardMaxZ = 38;
 
         public const float StartSupplies = 80f;
         public const float WaitIncome = 1.6f;
