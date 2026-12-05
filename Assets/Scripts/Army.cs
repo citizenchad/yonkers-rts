@@ -527,7 +527,7 @@ namespace Yonkers
             FactionCatalog.UnitStats(faction, kind, out hp, out range, out damage, out interval, out cost, out speed, out leash, out train, out cap);
             Mesh mesh = MeshFor(kind);
             bool heavy = kind == UnitKind.Tank || kind == UnitKind.Artillery;
-            Material mat = ProcMesh.MakeLit(heavy ? FactionCatalog.Dark(faction) : FactionCatalog.Color(faction), 0.2f, 0.25f);
+            Material mat = ProcMesh.FactionMat(faction, heavy);
             var go = new GameObject(kind.ToString());
             go.transform.SetParent(transform, false);
             Vector3 pos = board.Center(x, z);
@@ -567,14 +567,26 @@ namespace Yonkers
             soldier.army = this;
             var body = ProcMesh.Visual(mesh, mat, go.transform, Vector3.zero, 1f);
             Mesh gear = GearFor(kind);
-            if (gear != null) ProcMesh.Visual(gear, ProcMesh.Metal(), go.transform, Vector3.zero, 1f);
+            if (gear != null)
+            {
+                Material gearMat = ProcMesh.Metal();
+                if (FactionCatalog.Role(faction) == FactionRole.Air)
+                    gearMat = ProcMesh.MakeLit(new Color(0.78f, 0.84f, 0.9f), 0.7f, 0.62f);
+                else if (FactionCatalog.Role(faction) == FactionRole.Ground)
+                    gearMat = ProcMesh.MakeLit(new Color(0.16f, 0.16f, 0.15f), 0.55f, 0.22f);
+                ProcMesh.Visual(gear, gearMat, go.transform, Vector3.zero, 1f);
+            }
             if (fly)
             {
-                float slim = kind == UnitKind.Gunship ? 0.62f : kind == UnitKind.Bomber ? 0.7f : 0.58f;
+                float slim = 0.48f;
+                if (kind == UnitKind.Gunship) slim = 0.52f;
+                else if (kind == UnitKind.Bomber) slim = 0.56f;
+                else if (kind == UnitKind.Fighter) slim = 0.5f;
                 body.transform.localScale = Vector3.one * slim;
                 if (body.transform.parent.childCount > 1)
                     body.transform.parent.GetChild(1).localScale = Vector3.one * slim;
             }
+            FactionLook.Unit(body.transform, kind, faction);
             var ringGo = ProcMesh.Visual(ProcMesh.CubeMesh(), ProcMesh.MakeLit(new Color(0.95f, 0.82f, 0.35f), 0.1f, 0.4f), go.transform, new Vector3(0f, 0.05f, 0f), 1f);
             ringGo.transform.localScale = new Vector3(0.7f, 0.04f, 0.7f);
             ringGo.SetActive(false);

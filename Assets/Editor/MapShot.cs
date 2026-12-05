@@ -303,6 +303,73 @@ namespace Yonkers.EditorTools
             return "verts " + verts.Length + " y " + minY.ToString("0.00") + ".." + maxY.ToString("0.00");
         }
 
+        static void CaptureRoster(GameRoot root, int faction)
+        {
+            if (root.army == null || root.board == null) return;
+            UnitKind[] kinds;
+            string name;
+            if (faction == 2)
+            {
+                kinds = new[] { UnitKind.Scout, UnitKind.Gunship, UnitKind.Bomber };
+                name = "look-lanterns";
+            }
+            else if (faction == 1)
+            {
+                kinds = new[] { UnitKind.Rifle, UnitKind.Engineer, UnitKind.Fighter };
+                name = "look-marshals";
+            }
+            else
+            {
+                kinds = new[] { UnitKind.Rifle, UnitKind.Mortar, UnitKind.Tank, UnitKind.Artillery };
+                name = "look-wardens";
+            }
+            int wx = GameConfig.CpX + 2;
+            int wz = GameConfig.CpZ + 3;
+            root.defenses.PlaceWall(wx, wz, false, true);
+            root.defenses.PlaceWall(wx + 1, wz, false, true);
+            root.defenses.PlaceTurret(GameConfig.CpX - 2, GameConfig.CpZ + 1);
+            int lined = 0;
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                Soldier s = root.army.First(kinds[i]);
+                if (s == null)
+                {
+                    int sx = GameConfig.CpX - 1 + i;
+                    int sz = GameConfig.CpZ - 3;
+                    if (!root.army.Deploy(kinds[i], sx, sz)) continue;
+                    s = root.army.First(kinds[i]);
+                }
+                if (s == null) continue;
+                Vector3 p = root.board.Center(GameConfig.CpX - 1 + i, GameConfig.CpZ - 3);
+                p.y = root.board.SurfaceY(GameConfig.CpX, GameConfig.CpZ) + (s.flying ? 0.55f : 0f);
+                s.transform.position = p;
+                s.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+                if (s.flying)
+                {
+                    s.flight = 4;
+                    s.nose = 0f;
+                    s.roll = 0f;
+                }
+                lined++;
+            }
+            var terrain = GameObject.Find("Terrain");
+            if (terrain != null)
+            {
+                var rend = terrain.GetComponent<Renderer>();
+                if (rend != null && rend.sharedMaterial != null && rend.sharedMaterial.HasProperty("_FogOn"))
+                    rend.sharedMaterial.SetFloat("_FogOn", 0f);
+            }
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                Vector3 look = root.board.Center(GameConfig.CpX, GameConfig.CpZ) + new Vector3(0.5f, 0.9f, -0.4f);
+                cam.transform.position = look + new Vector3(-8.5f, 6.2f, -7.2f);
+                cam.transform.LookAt(look);
+            }
+            log.AppendLine(name + " lined " + lined);
+            Shot(name);
+        }
+
         static void ShowFaction(GameRoot root, int faction, string shot, ProducerKind pad, UnitKind unit)
         {
             root.phase = RunPhase.Menu;
@@ -324,6 +391,7 @@ namespace Yonkers.EditorTools
             }
             log.AppendLine(shot + " built " + built + " unit " + unitOk + " phase " + root.phase);
             Shot(shot);
+            CaptureRoster(root, faction);
             if (unit == UnitKind.Scout && unitOk)
             {
                 CaptureFlight(root);

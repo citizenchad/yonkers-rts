@@ -12,7 +12,11 @@ namespace Yonkers
         static Mesh runner;
         static Mesh brute;
         static Mesh wall;
+        static Mesh wallMid;
+        static Mesh wallAir;
         static Mesh turret;
+        static Mesh turretMid;
+        static Mesh turretAir;
         static Mesh cannon;
         static Mesh rifle;
         static Mesh rifleB;
@@ -181,42 +185,104 @@ namespace Yonkers
         {
             if (wall != null) return wall;
             wall = Combine(
-                Part(new Vector3(0f, 0.28f, 0f), new Vector3(1.04f, 0.52f, 0.78f), Quaternion.identity),
-                Part(new Vector3(0f, 0.66f, 0f), new Vector3(1.04f, 0.22f, 0.62f), Quaternion.identity),
-                Part(new Vector3(0f, 0.86f, 0.04f), new Vector3(1.02f, 0.16f, 0.28f), Quaternion.identity),
-                Part(new Vector3(0f, 0.42f, 0.36f), new Vector3(0.92f, 0.22f, 0.12f), Quaternion.identity)
+                Part(new Vector3(0f, 0.28f, 0f), new Vector3(1.05f, 0.56f, 0.92f), Quaternion.identity),
+                Part(new Vector3(0f, 0.72f, 0f), new Vector3(1.02f, 0.38f, 0.62f), Quaternion.identity),
+                Part(new Vector3(0f, 1.02f, 0.02f), new Vector3(1.06f, 0.12f, 0.34f), Quaternion.identity),
+                Part(new Vector3(-0.34f, 0.4f, 0.42f), new Vector3(0.16f, 0.7f, 0.16f), Quaternion.identity),
+                Part(new Vector3(0.34f, 0.4f, 0.42f), new Vector3(0.16f, 0.7f, 0.16f), Quaternion.identity),
+                Part(new Vector3(0f, 0.46f, 0.4f), new Vector3(0.7f, 0.16f, 0.1f), Quaternion.identity)
             );
             wall.name = "Wall";
             return wall;
+        }
+
+        static Mesh MidWall()
+        {
+            if (wallMid != null) return wallMid;
+            wallMid = Combine(
+                Part(new Vector3(0f, 0.32f, 0f), new Vector3(1.02f, 0.58f, 0.62f), Quaternion.identity),
+                Part(new Vector3(0f, 0.68f, 0f), new Vector3(1.0f, 0.16f, 0.7f), Quaternion.identity),
+                Part(new Vector3(-0.34f, 0.86f, 0f), new Vector3(0.22f, 0.18f, 0.5f), Quaternion.identity),
+                Part(new Vector3(0f, 0.86f, 0f), new Vector3(0.22f, 0.18f, 0.5f), Quaternion.identity),
+                Part(new Vector3(0.34f, 0.86f, 0f), new Vector3(0.22f, 0.18f, 0.5f), Quaternion.identity),
+                Part(new Vector3(0f, 0.4f, 0.28f), new Vector3(0.36f, 0.28f, 0.08f), Quaternion.identity)
+            );
+            wallMid.name = "WallMid";
+            return wallMid;
+        }
+
+        static Mesh AirWall()
+        {
+            if (wallAir != null) return wallAir;
+            wallAir = Combine(
+                Part(new Vector3(0f, 0.06f, 0f), new Vector3(1.02f, 0.1f, 0.42f), Quaternion.identity),
+                Rod(new Vector3(-0.4f, 0.42f, 0f), new Vector3(0.07f, 0.36f, 0.07f), Quaternion.identity),
+                Rod(new Vector3(0.4f, 0.42f, 0f), new Vector3(0.07f, 0.36f, 0.07f), Quaternion.identity),
+                Part(new Vector3(0f, 0.4f, 0f), new Vector3(0.78f, 0.36f, 0.05f), Quaternion.identity),
+                Part(new Vector3(0f, 0.62f, 0f), new Vector3(0.86f, 0.04f, 0.08f), Quaternion.identity),
+                Part(new Vector3(0.4f, 0.84f, 0f), new Vector3(0.14f, 0.1f, 0.14f), Quaternion.identity)
+            );
+            wallAir.name = "WallAir";
+            return wallAir;
         }
 
         public static Mesh TurretMesh()
         {
             if (turret != null) return turret;
             turret = Combine(
-                Part(new Vector3(0f, 0.14f, 0f), new Vector3(1.15f, 0.24f, 1.15f), Quaternion.identity),
-                Part(new Vector3(-0.46f, 0.4f, -0.28f), new Vector3(0.28f, 0.32f, 0.4f), Quaternion.identity),
-                Part(new Vector3(0.46f, 0.4f, -0.28f), new Vector3(0.28f, 0.32f, 0.4f), Quaternion.identity),
-                Part(new Vector3(0f, 0.62f, -0.05f), new Vector3(0.52f, 0.42f, 0.52f), Quaternion.identity),
-                Part(new Vector3(0f, 0.72f, 0.28f), new Vector3(0.22f, 0.16f, 0.22f), Quaternion.identity),
-                Part(new Vector3(0f, 0.72f, 0.72f), new Vector3(0.1f, 0.1f, 0.95f), Quaternion.identity),
-                Part(new Vector3(0.16f, 0.95f, -0.05f), new Vector3(0.05f, 0.28f, 0.05f), Quaternion.identity)
+                Part(new Vector3(0f, 0.16f, 0f), new Vector3(1.25f, 0.28f, 1.25f), Quaternion.identity),
+                Part(new Vector3(0f, 0.42f, -0.08f), new Vector3(0.95f, 0.28f, 0.85f), Quaternion.identity),
+                Part(new Vector3(-0.5f, 0.38f, 0.15f), new Vector3(0.22f, 0.32f, 0.7f), Quaternion.identity),
+                Part(new Vector3(0.5f, 0.38f, 0.15f), new Vector3(0.22f, 0.32f, 0.7f), Quaternion.identity),
+                Part(new Vector3(0f, 0.62f, -0.12f), new Vector3(0.58f, 0.28f, 0.62f), Quaternion.identity),
+                Rod(new Vector3(0f, 0.66f, 0.55f), new Vector3(0.16f, 0.42f, 0.16f), Barrel),
+                Part(new Vector3(0f, 0.78f, -0.28f), new Vector3(0.16f, 0.08f, 0.16f), Quaternion.identity)
             );
             turret.name = "Turret";
             return turret;
+        }
+
+        static Mesh MidTurret()
+        {
+            if (turretMid != null) return turretMid;
+            turretMid = Combine(
+                Part(new Vector3(0f, 0.12f, 0f), new Vector3(1.05f, 0.2f, 1.05f), Quaternion.identity),
+                Part(new Vector3(0f, 0.48f, -0.05f), new Vector3(0.55f, 0.38f, 0.62f), Quaternion.identity),
+                Part(new Vector3(0f, 0.72f, -0.05f), new Vector3(0.28f, 0.12f, 0.28f), Quaternion.identity),
+                Rod(new Vector3(0f, 0.58f, 0.62f), new Vector3(0.1f, 0.48f, 0.1f), Barrel),
+                Part(new Vector3(-0.42f, 0.28f, -0.32f), new Vector3(0.16f, 0.22f, 0.28f), Quaternion.identity),
+                Part(new Vector3(0.42f, 0.28f, -0.32f), new Vector3(0.16f, 0.22f, 0.28f), Quaternion.identity)
+            );
+            turretMid.name = "TurretMid";
+            return turretMid;
+        }
+
+        static Mesh AirTurret()
+        {
+            if (turretAir != null) return turretAir;
+            turretAir = Combine(
+                Part(new Vector3(0f, 0.06f, 0f), new Vector3(0.85f, 0.1f, 0.85f), Quaternion.identity),
+                Rod(new Vector3(0f, 0.7f, 0f), new Vector3(0.1f, 0.55f, 0.1f), Quaternion.identity),
+                Part(new Vector3(0f, 1.28f, 0f), new Vector3(0.42f, 0.06f, 0.42f), Quaternion.identity),
+                Part(new Vector3(0f, 0.95f, 0.08f), new Vector3(0.22f, 0.16f, 0.28f), Quaternion.identity),
+                Rod(new Vector3(0f, 0.95f, 0.48f), new Vector3(0.06f, 0.32f, 0.06f), Barrel),
+                Rod(new Vector3(0.22f, 1.15f, 0f), new Vector3(0.03f, 0.16f, 0.03f), Quaternion.identity)
+            );
+            turretAir.name = "TurretAir";
+            return turretAir;
         }
 
         public static Mesh CannonMesh()
         {
             if (cannon != null) return cannon;
             cannon = Combine(
-                Part(new Vector3(0f, 0.2f, 0f), new Vector3(1.15f, 0.28f, 1.25f), Quaternion.identity),
-                Part(new Vector3(-0.48f, 0.34f, 0f), new Vector3(0.18f, 0.32f, 1.2f), Quaternion.identity),
-                Part(new Vector3(0.48f, 0.34f, 0f), new Vector3(0.18f, 0.32f, 1.2f), Quaternion.identity),
-                Part(new Vector3(0f, 0.62f, -0.12f), new Vector3(0.62f, 0.42f, 0.78f), Quaternion.identity),
-                Part(new Vector3(0f, 0.78f, 0.18f), new Vector3(0.5f, 0.36f, 0.08f), Quaternion.identity),
-                Part(new Vector3(0f, 0.74f, 0.85f), new Vector3(0.18f, 0.18f, 1.45f), Quaternion.identity),
-                Part(new Vector3(0f, 0.95f, -0.15f), new Vector3(0.08f, 0.28f, 0.08f), Quaternion.identity)
+                Part(new Vector3(0f, 0.18f, 0f), new Vector3(1.2f, 0.32f, 1.35f), Quaternion.identity),
+                Part(new Vector3(-0.55f, 0.32f, 0f), new Vector3(0.16f, 0.28f, 1.35f), Quaternion.identity),
+                Part(new Vector3(0.55f, 0.32f, 0f), new Vector3(0.16f, 0.28f, 1.35f), Quaternion.identity),
+                Part(new Vector3(0f, 0.55f, -0.15f), new Vector3(0.7f, 0.36f, 0.85f), Quaternion.identity),
+                Part(new Vector3(0f, 0.72f, 0.15f), new Vector3(0.55f, 0.28f, 0.1f), Quaternion.identity),
+                Rod(new Vector3(0f, 0.7f, 0.85f), new Vector3(0.16f, 0.7f, 0.16f), Barrel),
+                Part(new Vector3(0f, 0.95f, -0.35f), new Vector3(0.1f, 0.22f, 0.1f), Quaternion.identity)
             );
             cannon.name = "Cannon";
             return cannon;
@@ -226,11 +292,13 @@ namespace Yonkers
         {
             if (rifle != null) return rifle;
             rifle = Combine(
-                Part(new Vector3(-0.08f, 0.38f, 0f), new Vector3(0.1f, 0.7f, 0.1f), Quaternion.identity),
-                Part(new Vector3(0.08f, 0.38f, 0f), new Vector3(0.1f, 0.7f, 0.1f), Quaternion.identity),
-                Part(new Vector3(0f, 0.95f, 0f), new Vector3(0.34f, 0.48f, 0.22f), Quaternion.identity),
-                Part(new Vector3(0f, 1.38f, 0f), new Vector3(0.2f, 0.2f, 0.2f), Quaternion.identity),
-                Part(new Vector3(0.12f, 1.02f, 0.34f), new Vector3(0.05f, 0.05f, 0.62f), Quaternion.identity)
+                Part(new Vector3(-0.07f, 0.42f, 0f), new Vector3(0.08f, 0.62f, 0.08f), Quaternion.identity),
+                Part(new Vector3(0.07f, 0.42f, 0f), new Vector3(0.08f, 0.62f, 0.08f), Quaternion.identity),
+                Part(new Vector3(0f, 0.92f, 0.02f), new Vector3(0.28f, 0.4f, 0.16f), Quaternion.identity),
+                Part(new Vector3(0f, 1.22f, 0.02f), new Vector3(0.16f, 0.16f, 0.16f), Quaternion.identity),
+                Part(new Vector3(0f, 0.95f, -0.12f), new Vector3(0.22f, 0.28f, 0.08f), Quaternion.identity),
+                Rod(new Vector3(0.1f, 1.02f, 0.32f), new Vector3(0.04f, 0.32f, 0.04f), Barrel),
+                Part(new Vector3(-0.12f, 1.28f, 0.02f), new Vector3(0.1f, 0.04f, 0.14f), Quaternion.identity)
             );
             rifle.name = "Rifle";
             return rifle;
@@ -240,11 +308,14 @@ namespace Yonkers
         {
             if (rifleB != null) return rifleB;
             rifleB = Combine(
-                Part(new Vector3(0f, 0.88f, 0f), new Vector3(0.36f, 0.62f, 0.24f), Quaternion.identity),
-                Part(new Vector3(0f, 1.32f, 0.02f), new Vector3(0.24f, 0.2f, 0.24f), Quaternion.identity),
-                Part(new Vector3(0f, 1.48f, 0.02f), new Vector3(0.28f, 0.08f, 0.28f), Quaternion.identity),
-                Part(new Vector3(0.16f, 1.02f, 0.28f), new Vector3(0.05f, 0.05f, 0.62f), Quaternion.identity),
-                Part(new Vector3(0f, 1.05f, -0.16f), new Vector3(0.22f, 0.28f, 0.12f), Quaternion.identity)
+                Part(new Vector3(0f, 0.48f, 0f), new Vector3(0.16f, 0.55f, 0.16f), Quaternion.identity),
+                Part(new Vector3(0f, 0.95f, 0.02f), new Vector3(0.42f, 0.48f, 0.26f), Quaternion.identity),
+                Part(new Vector3(-0.24f, 1.05f, 0f), new Vector3(0.14f, 0.16f, 0.22f), Quaternion.identity),
+                Part(new Vector3(0.24f, 1.05f, 0f), new Vector3(0.14f, 0.16f, 0.22f), Quaternion.identity),
+                Part(new Vector3(0f, 1.32f, 0.02f), new Vector3(0.22f, 0.18f, 0.22f), Quaternion.identity),
+                Part(new Vector3(0f, 1.46f, 0.04f), new Vector3(0.28f, 0.06f, 0.28f), Quaternion.identity),
+                Part(new Vector3(0f, 1.02f, -0.16f), new Vector3(0.26f, 0.32f, 0.12f), Quaternion.identity),
+                Rod(new Vector3(0.14f, 1.05f, 0.36f), new Vector3(0.05f, 0.36f, 0.05f), Barrel)
             );
             rifleB.name = "RifleB";
             return rifleB;
@@ -254,12 +325,15 @@ namespace Yonkers
         {
             if (tank != null) return tank;
             tank = Combine(
-                Part(new Vector3(0f, 0.38f, 0f), new Vector3(1.15f, 0.42f, 1.7f), Quaternion.identity),
-                Part(new Vector3(-0.62f, 0.32f, 0f), new Vector3(0.22f, 0.36f, 1.85f), Quaternion.identity),
-                Part(new Vector3(0.62f, 0.32f, 0f), new Vector3(0.22f, 0.36f, 1.85f), Quaternion.identity),
-                Part(new Vector3(0f, 0.78f, -0.05f), new Vector3(0.62f, 0.36f, 0.7f), Quaternion.identity),
-                Part(new Vector3(0f, 1.02f, -0.05f), new Vector3(0.28f, 0.16f, 0.28f), Quaternion.identity),
-                Part(new Vector3(0f, 0.84f, 0.7f), new Vector3(0.12f, 0.12f, 1.15f), Quaternion.identity)
+                Part(new Vector3(0f, 0.32f, 0f), new Vector3(1.05f, 0.36f, 1.85f), Quaternion.identity),
+                Part(new Vector3(-0.68f, 0.28f, 0f), new Vector3(0.28f, 0.4f, 2.05f), Quaternion.identity),
+                Part(new Vector3(0.68f, 0.28f, 0f), new Vector3(0.28f, 0.4f, 2.05f), Quaternion.identity),
+                Part(new Vector3(-0.68f, 0.5f, 0f), new Vector3(0.34f, 0.08f, 1.7f), Quaternion.identity),
+                Part(new Vector3(0.68f, 0.5f, 0f), new Vector3(0.34f, 0.08f, 1.7f), Quaternion.identity),
+                Part(new Vector3(0f, 0.72f, -0.12f), new Vector3(0.72f, 0.32f, 0.95f), Quaternion.identity),
+                Part(new Vector3(0f, 0.92f, -0.28f), new Vector3(0.4f, 0.12f, 0.4f), Quaternion.identity),
+                Rod(new Vector3(0f, 0.78f, 0.85f), new Vector3(0.12f, 0.62f, 0.12f), Barrel),
+                Part(new Vector3(0.22f, 0.55f, -0.85f), new Vector3(0.1f, 0.22f, 0.1f), Quaternion.identity)
             );
             tank.name = "Tank";
             return tank;
@@ -284,12 +358,14 @@ namespace Yonkers
         {
             if (scout != null) return scout;
             scout = Combine(
-                Part(new Vector3(0f, 0.42f, 0.05f), new Vector3(0.22f, 0.16f, 2.55f), Quaternion.identity),
-                Part(new Vector3(0f, 0.4f, 1.4f), new Vector3(0.12f, 0.1f, 0.42f), Quaternion.identity),
-                Part(new Vector3(0f, 0.56f, 0.28f), new Vector3(0.2f, 0.12f, 0.46f), Quaternion.identity),
-                Part(new Vector3(0f, 0.58f, 0.18f), new Vector3(4.35f, 0.04f, 0.38f), Quaternion.identity),
-                Part(new Vector3(0f, 0.78f, -1.08f), new Vector3(0.045f, 0.46f, 0.22f), Quaternion.identity),
-                Part(new Vector3(0f, 0.52f, -1.16f), new Vector3(1.05f, 0.035f, 0.18f), Quaternion.identity)
+                Part(new Vector3(0f, 0.34f, 0.05f), new Vector3(0.16f, 0.1f, 2.85f), Quaternion.identity),
+                Part(new Vector3(0f, 0.34f, 1.5f), new Vector3(0.1f, 0.07f, 0.38f), Quaternion.identity),
+                Part(new Vector3(0f, 0.46f, 0.25f), new Vector3(0.14f, 0.07f, 0.48f), Quaternion.identity),
+                Part(new Vector3(-1.15f, 0.36f, -0.15f), new Vector3(2.15f, 0.025f, 0.28f), Quaternion.Euler(0f, 16f, 0f)),
+                Part(new Vector3(1.15f, 0.36f, -0.15f), new Vector3(2.15f, 0.025f, 0.28f), Quaternion.Euler(0f, -16f, 0f)),
+                Part(new Vector3(0f, 0.62f, -1.2f), new Vector3(0.03f, 0.38f, 0.28f), Quaternion.identity),
+                Part(new Vector3(-0.28f, 0.4f, -1.22f), new Vector3(0.5f, 0.02f, 0.14f), Quaternion.Euler(0f, 22f, 0f)),
+                Part(new Vector3(0.28f, 0.4f, -1.22f), new Vector3(0.5f, 0.02f, 0.14f), Quaternion.Euler(0f, -22f, 0f))
             );
             scout.name = "Scout";
             return scout;
@@ -299,9 +375,9 @@ namespace Yonkers
         {
             if (scoutGear != null) return scoutGear;
             scoutGear = Combine(
-                Part(new Vector3(0f, 0.24f, 0.35f), new Vector3(0.14f, 0.12f, 0.16f), Quaternion.identity),
-                Part(new Vector3(-1.15f, 0.5f, 0.28f), new Vector3(0.05f, 0.05f, 0.42f), Quaternion.identity),
-                Part(new Vector3(1.15f, 0.5f, 0.28f), new Vector3(0.05f, 0.05f, 0.42f), Quaternion.identity)
+                Rod(new Vector3(0f, 0.34f, 1.78f), new Vector3(0.025f, 0.16f, 0.025f), Barrel),
+                Part(new Vector3(-1.55f, 0.36f, -0.35f), new Vector3(0.08f, 0.05f, 0.16f), Quaternion.identity),
+                Part(new Vector3(1.55f, 0.36f, -0.35f), new Vector3(0.08f, 0.05f, 0.16f), Quaternion.identity)
             );
             scoutGear.name = "ScoutGear";
             return scoutGear;
@@ -311,19 +387,17 @@ namespace Yonkers
         {
             if (gunship != null) return gunship;
             gunship = Combine(
-                Part(new Vector3(0f, 0.5f, 0.02f), new Vector3(0.82f, 0.4f, 2.45f), Quaternion.identity),
-                Part(new Vector3(0f, 0.44f, 1.32f), new Vector3(0.5f, 0.28f, 0.7f), Quaternion.identity),
-                Part(new Vector3(0f, 0.78f, 0.42f), new Vector3(0.38f, 0.2f, 0.55f), Quaternion.identity),
-                Part(new Vector3(0f, 0.7f, -0.02f), new Vector3(4.9f, 0.1f, 0.82f), Quaternion.identity),
-                Part(new Vector3(-2.4f, 0.7f, 0.02f), new Vector3(0.14f, 0.26f, 0.58f), Quaternion.identity),
-                Part(new Vector3(2.4f, 0.7f, 0.02f), new Vector3(0.14f, 0.26f, 0.58f), Quaternion.identity),
-                Part(new Vector3(-1.05f, 0.38f, 0.08f), new Vector3(0.46f, 0.34f, 1.4f), Quaternion.identity),
-                Part(new Vector3(1.05f, 0.38f, 0.08f), new Vector3(0.46f, 0.34f, 1.4f), Quaternion.identity),
-                Part(new Vector3(-1.05f, 0.38f, 0.78f), new Vector3(0.52f, 0.38f, 0.14f), Quaternion.identity),
-                Part(new Vector3(1.05f, 0.38f, 0.78f), new Vector3(0.52f, 0.38f, 0.14f), Quaternion.identity),
-                Part(new Vector3(-0.32f, 1.02f, -1.08f), new Vector3(0.08f, 0.64f, 0.34f), Quaternion.identity),
-                Part(new Vector3(0.32f, 1.02f, -1.08f), new Vector3(0.08f, 0.64f, 0.34f), Quaternion.identity),
-                Part(new Vector3(0f, 0.82f, -1.18f), new Vector3(1.4f, 0.06f, 0.28f), Quaternion.identity)
+                Part(new Vector3(0f, 0.4f, 0.05f), new Vector3(0.34f, 0.18f, 2.7f), Quaternion.identity),
+                Part(new Vector3(0f, 0.38f, 1.45f), new Vector3(0.2f, 0.12f, 0.42f), Quaternion.identity),
+                Part(new Vector3(0f, 0.56f, 0.35f), new Vector3(0.22f, 0.08f, 0.5f), Quaternion.identity),
+                Part(new Vector3(0f, 0.46f, -0.05f), new Vector3(4.2f, 0.04f, 0.62f), Quaternion.identity),
+                Part(new Vector3(-2.05f, 0.5f, -0.05f), new Vector3(0.08f, 0.16f, 0.42f), Quaternion.identity),
+                Part(new Vector3(2.05f, 0.5f, -0.05f), new Vector3(0.08f, 0.16f, 0.42f), Quaternion.identity),
+                Part(new Vector3(-0.85f, 0.3f, 0.05f), new Vector3(0.22f, 0.14f, 0.7f), Quaternion.identity),
+                Part(new Vector3(0.85f, 0.3f, 0.05f), new Vector3(0.22f, 0.14f, 0.7f), Quaternion.identity),
+                Part(new Vector3(-0.22f, 0.78f, -1.15f), new Vector3(0.045f, 0.42f, 0.32f), Quaternion.identity),
+                Part(new Vector3(0.22f, 0.78f, -1.15f), new Vector3(0.045f, 0.42f, 0.32f), Quaternion.identity),
+                Part(new Vector3(0f, 0.58f, -1.22f), new Vector3(0.85f, 0.03f, 0.22f), Quaternion.identity)
             );
             gunship.name = "Gunship";
             return gunship;
@@ -333,14 +407,12 @@ namespace Yonkers
         {
             if (gunshipGear != null) return gunshipGear;
             gunshipGear = Combine(
-                Part(new Vector3(0f, 0.24f, 1.45f), new Vector3(0.16f, 0.16f, 1.15f), Quaternion.identity),
-                Part(new Vector3(0f, 0.24f, 2.05f), new Vector3(0.24f, 0.24f, 0.14f), Quaternion.identity),
-                Part(new Vector3(-1.75f, 0.5f, 0.05f), new Vector3(0.1f, 0.28f, 0.14f), Quaternion.identity),
-                Part(new Vector3(1.75f, 0.5f, 0.05f), new Vector3(0.1f, 0.28f, 0.14f), Quaternion.identity),
-                Part(new Vector3(-1.75f, 0.3f, 0.22f), new Vector3(0.14f, 0.14f, 0.95f), Quaternion.identity),
-                Part(new Vector3(1.75f, 0.3f, 0.22f), new Vector3(0.14f, 0.14f, 0.95f), Quaternion.identity),
-                Part(new Vector3(-0.55f, 0.22f, 0.2f), new Vector3(0.18f, 0.18f, 0.62f), Quaternion.identity),
-                Part(new Vector3(0.55f, 0.22f, 0.2f), new Vector3(0.18f, 0.18f, 0.62f), Quaternion.identity)
+                Rod(new Vector3(0f, 0.24f, 1.15f), new Vector3(0.06f, 0.42f, 0.06f), Barrel),
+                Part(new Vector3(0f, 0.24f, 1.55f), new Vector3(0.1f, 0.1f, 0.1f), Quaternion.identity),
+                Part(new Vector3(-1.35f, 0.34f, 0.05f), new Vector3(0.1f, 0.1f, 0.55f), Quaternion.identity),
+                Part(new Vector3(1.35f, 0.34f, 0.05f), new Vector3(0.1f, 0.1f, 0.55f), Quaternion.identity),
+                Part(new Vector3(-0.45f, 0.22f, 0.15f), new Vector3(0.1f, 0.1f, 0.42f), Quaternion.identity),
+                Part(new Vector3(0.45f, 0.22f, 0.15f), new Vector3(0.1f, 0.1f, 0.42f), Quaternion.identity)
             );
             gunshipGear.name = "GunshipGear";
             return gunshipGear;
@@ -350,14 +422,16 @@ namespace Yonkers
         {
             if (fighter != null) return fighter;
             fighter = Combine(
-                Part(new Vector3(0f, 0.4f, 0.02f), new Vector3(0.28f, 0.18f, 2.15f), Quaternion.identity),
-                Part(new Vector3(0f, 0.38f, 1.18f), new Vector3(0.14f, 0.12f, 0.48f), Quaternion.identity),
-                Part(new Vector3(0f, 0.54f, 0.18f), new Vector3(0.18f, 0.1f, 0.38f), Quaternion.identity),
-                Part(new Vector3(-0.95f, 0.38f, -0.12f), new Vector3(1.65f, 0.045f, 0.36f), Quaternion.Euler(0f, 26f, 0f)),
-                Part(new Vector3(0.95f, 0.38f, -0.12f), new Vector3(1.65f, 0.045f, 0.36f), Quaternion.Euler(0f, -26f, 0f)),
-                Part(new Vector3(0f, 0.68f, -0.82f), new Vector3(0.05f, 0.46f, 0.3f), Quaternion.identity),
-                Part(new Vector3(-0.28f, 0.46f, -0.95f), new Vector3(0.55f, 0.035f, 0.16f), Quaternion.Euler(0f, 16f, 0f)),
-                Part(new Vector3(0.28f, 0.46f, -0.95f), new Vector3(0.55f, 0.035f, 0.16f), Quaternion.Euler(0f, -16f, 0f))
+                Part(new Vector3(0f, 0.38f, 0.05f), new Vector3(0.26f, 0.16f, 2.25f), Quaternion.identity),
+                Part(new Vector3(0f, 0.36f, 1.22f), new Vector3(0.14f, 0.1f, 0.4f), Quaternion.identity),
+                Part(new Vector3(0f, 0.52f, 0.22f), new Vector3(0.18f, 0.08f, 0.42f), Quaternion.identity),
+                Part(new Vector3(-0.18f, 0.36f, 0.45f), new Vector3(0.1f, 0.12f, 0.35f), Quaternion.identity),
+                Part(new Vector3(0.18f, 0.36f, 0.45f), new Vector3(0.1f, 0.12f, 0.35f), Quaternion.identity),
+                Part(new Vector3(-0.95f, 0.38f, -0.15f), new Vector3(1.7f, 0.04f, 0.38f), Quaternion.Euler(0f, 22f, 0f)),
+                Part(new Vector3(0.95f, 0.38f, -0.15f), new Vector3(1.7f, 0.04f, 0.38f), Quaternion.Euler(0f, -22f, 0f)),
+                Part(new Vector3(0f, 0.66f, -0.9f), new Vector3(0.045f, 0.42f, 0.32f), Quaternion.identity),
+                Part(new Vector3(-0.32f, 0.42f, -1.02f), new Vector3(0.55f, 0.03f, 0.16f), Quaternion.Euler(0f, 18f, 0f)),
+                Part(new Vector3(0.32f, 0.42f, -1.02f), new Vector3(0.55f, 0.03f, 0.16f), Quaternion.Euler(0f, -18f, 0f))
             );
             fighter.name = "Fighter";
             return fighter;
@@ -367,9 +441,9 @@ namespace Yonkers
         {
             if (fighterGear != null) return fighterGear;
             fighterGear = Combine(
-                Part(new Vector3(0f, 0.28f, 1.05f), new Vector3(0.06f, 0.06f, 0.7f), Quaternion.identity),
-                Part(new Vector3(-0.85f, 0.26f, 0.05f), new Vector3(0.1f, 0.1f, 0.62f), Quaternion.identity),
-                Part(new Vector3(0.85f, 0.26f, 0.05f), new Vector3(0.1f, 0.1f, 0.62f), Quaternion.identity)
+                Rod(new Vector3(0f, 0.3f, 1.15f), new Vector3(0.045f, 0.28f, 0.045f), Barrel),
+                Part(new Vector3(-0.7f, 0.28f, 0.05f), new Vector3(0.12f, 0.08f, 0.4f), Quaternion.identity),
+                Part(new Vector3(0.7f, 0.28f, 0.05f), new Vector3(0.12f, 0.08f, 0.4f), Quaternion.identity)
             );
             fighterGear.name = "FighterGear";
             return fighterGear;
@@ -379,13 +453,15 @@ namespace Yonkers
         {
             if (bomber != null) return bomber;
             bomber = Combine(
-                Part(new Vector3(0f, 0.36f, 0.05f), new Vector3(0.42f, 0.16f, 2.05f), Quaternion.identity),
-                Part(new Vector3(0f, 0.34f, 1.15f), new Vector3(0.18f, 0.1f, 0.4f), Quaternion.identity),
-                Part(new Vector3(0f, 0.5f, 0.2f), new Vector3(0.22f, 0.1f, 0.36f), Quaternion.identity),
-                Part(new Vector3(0f, 0.42f, -0.05f), new Vector3(3.1f, 0.05f, 0.55f), Quaternion.identity),
-                Part(new Vector3(-0.7f, 0.28f, 0.05f), new Vector3(0.28f, 0.16f, 0.7f), Quaternion.identity),
-                Part(new Vector3(0.7f, 0.28f, 0.05f), new Vector3(0.28f, 0.16f, 0.7f), Quaternion.identity),
-                Part(new Vector3(0f, 0.58f, -0.85f), new Vector3(0.05f, 0.32f, 0.22f), Quaternion.identity)
+                Part(new Vector3(0f, 0.36f, 0.08f), new Vector3(0.3f, 0.14f, 2.55f), Quaternion.identity),
+                Part(new Vector3(0f, 0.34f, 1.4f), new Vector3(0.16f, 0.09f, 0.35f), Quaternion.identity),
+                Part(new Vector3(0f, 0.5f, 0.3f), new Vector3(0.2f, 0.07f, 0.55f), Quaternion.identity),
+                Part(new Vector3(-1.05f, 0.38f, -0.1f), new Vector3(1.9f, 0.035f, 0.48f), Quaternion.Euler(0f, 12f, 0f)),
+                Part(new Vector3(1.05f, 0.38f, -0.1f), new Vector3(1.9f, 0.035f, 0.48f), Quaternion.Euler(0f, -12f, 0f)),
+                Part(new Vector3(-0.85f, 0.28f, 0.05f), new Vector3(0.22f, 0.12f, 0.55f), Quaternion.identity),
+                Part(new Vector3(0.85f, 0.28f, 0.05f), new Vector3(0.22f, 0.12f, 0.55f), Quaternion.identity),
+                Part(new Vector3(-0.16f, 0.58f, -1.05f), new Vector3(0.035f, 0.28f, 0.24f), Quaternion.identity),
+                Part(new Vector3(0.16f, 0.58f, -1.05f), new Vector3(0.035f, 0.28f, 0.24f), Quaternion.identity)
             );
             bomber.name = "Bomber";
             return bomber;
@@ -395,9 +471,9 @@ namespace Yonkers
         {
             if (bomberGear != null) return bomberGear;
             bomberGear = Combine(
-                Part(new Vector3(-0.85f, 0.22f, 0.1f), new Vector3(0.12f, 0.1f, 0.45f), Quaternion.identity),
-                Part(new Vector3(0.85f, 0.22f, 0.1f), new Vector3(0.12f, 0.1f, 0.45f), Quaternion.identity),
-                Part(new Vector3(0f, 0.2f, 0.15f), new Vector3(0.16f, 0.12f, 0.4f), Quaternion.identity)
+                Part(new Vector3(-0.28f, 0.22f, 0.15f), new Vector3(0.1f, 0.1f, 0.42f), Quaternion.identity),
+                Part(new Vector3(0.28f, 0.22f, 0.15f), new Vector3(0.1f, 0.1f, 0.42f), Quaternion.identity),
+                Part(new Vector3(0f, 0.2f, 0.35f), new Vector3(0.14f, 0.1f, 0.36f), Quaternion.identity)
             );
             bomberGear.name = "BomberGear";
             return bomberGear;
@@ -407,11 +483,12 @@ namespace Yonkers
         {
             if (mortar != null) return mortar;
             mortar = Combine(
-                Part(new Vector3(0f, 0.28f, 0f), new Vector3(0.7f, 0.22f, 1.05f), Quaternion.identity),
-                Part(new Vector3(-0.38f, 0.22f, 0f), new Vector3(0.12f, 0.2f, 1.1f), Quaternion.identity),
-                Part(new Vector3(0.38f, 0.22f, 0f), new Vector3(0.12f, 0.2f, 1.1f), Quaternion.identity),
-                Part(new Vector3(0f, 0.55f, 0.15f), new Vector3(0.12f, 0.12f, 0.95f), Quaternion.Euler(-28f, 0f, 0f)),
-                Part(new Vector3(0f, 0.72f, -0.35f), new Vector3(0.28f, 0.16f, 0.28f), Quaternion.identity)
+                Part(new Vector3(0f, 0.12f, 0f), new Vector3(0.7f, 0.1f, 0.9f), Quaternion.identity),
+                Part(new Vector3(-0.32f, 0.24f, 0.05f), new Vector3(0.1f, 0.22f, 0.85f), Quaternion.identity),
+                Part(new Vector3(0.32f, 0.24f, 0.05f), new Vector3(0.1f, 0.22f, 0.85f), Quaternion.identity),
+                Part(new Vector3(0f, 0.55f, -0.28f), new Vector3(0.42f, 0.28f, 0.06f), Quaternion.identity),
+                Rod(new Vector3(0f, 0.62f, 0.15f), new Vector3(0.1f, 0.42f, 0.1f), Quaternion.Euler(62f, 0f, 0f)),
+                Part(new Vector3(0f, 0.42f, -0.15f), new Vector3(0.22f, 0.14f, 0.22f), Quaternion.identity)
             );
             mortar.name = "Mortar";
             return mortar;
@@ -421,12 +498,13 @@ namespace Yonkers
         {
             if (engineer != null) return engineer;
             engineer = Combine(
-                Part(new Vector3(0f, 0.55f, 0f), new Vector3(0.32f, 0.55f, 0.22f), Quaternion.identity),
-                Part(new Vector3(0f, 0.95f, 0.02f), new Vector3(0.22f, 0.22f, 0.2f), Quaternion.identity),
-                Part(new Vector3(0f, 0.62f, -0.12f), new Vector3(0.28f, 0.32f, 0.16f), Quaternion.identity),
-                Part(new Vector3(0.16f, 0.7f, 0.18f), new Vector3(0.08f, 0.08f, 0.45f), Quaternion.Euler(20f, 0f, 0f)),
-                Part(new Vector3(-0.12f, 0.35f, 0.02f), new Vector3(0.1f, 0.32f, 0.1f), Quaternion.identity),
-                Part(new Vector3(0.12f, 0.35f, 0.02f), new Vector3(0.1f, 0.32f, 0.1f), Quaternion.identity)
+                Part(new Vector3(-0.08f, 0.4f, 0f), new Vector3(0.09f, 0.55f, 0.09f), Quaternion.identity),
+                Part(new Vector3(0.08f, 0.4f, 0f), new Vector3(0.09f, 0.55f, 0.09f), Quaternion.identity),
+                Part(new Vector3(0f, 0.88f, 0.02f), new Vector3(0.3f, 0.4f, 0.18f), Quaternion.identity),
+                Part(new Vector3(0f, 1.18f, 0.02f), new Vector3(0.16f, 0.16f, 0.16f), Quaternion.identity),
+                Part(new Vector3(0f, 0.95f, -0.14f), new Vector3(0.24f, 0.28f, 0.12f), Quaternion.identity),
+                Rod(new Vector3(0.2f, 0.7f, 0.2f), new Vector3(0.05f, 0.22f, 0.05f), Quaternion.Euler(70f, 0f, 0f)),
+                Part(new Vector3(0.16f, 0.55f, 0.22f), new Vector3(0.1f, 0.08f, 0.16f), Quaternion.identity)
             );
             engineer.name = "Engineer";
             return engineer;
@@ -436,11 +514,14 @@ namespace Yonkers
         {
             if (artillery != null) return artillery;
             artillery = Combine(
-                Part(new Vector3(0f, 0.32f, 0f), new Vector3(0.85f, 0.32f, 1.25f), Quaternion.identity),
-                Part(new Vector3(-0.5f, 0.26f, 0f), new Vector3(0.16f, 0.28f, 1.35f), Quaternion.identity),
-                Part(new Vector3(0.5f, 0.26f, 0f), new Vector3(0.16f, 0.28f, 1.35f), Quaternion.identity),
-                Part(new Vector3(0f, 0.58f, -0.18f), new Vector3(0.48f, 0.26f, 0.48f), Quaternion.identity),
-                Part(new Vector3(0f, 0.78f, 0.55f), new Vector3(0.1f, 0.1f, 1.55f), Quaternion.Euler(-18f, 0f, 0f))
+                Part(new Vector3(0f, 0.28f, -0.05f), new Vector3(0.9f, 0.28f, 1.35f), Quaternion.identity),
+                Part(new Vector3(-0.52f, 0.24f, 0f), new Vector3(0.16f, 0.28f, 1.45f), Quaternion.identity),
+                Part(new Vector3(0.52f, 0.24f, 0f), new Vector3(0.16f, 0.28f, 1.45f), Quaternion.identity),
+                Part(new Vector3(0f, 0.55f, 0.15f), new Vector3(0.7f, 0.32f, 0.08f), Quaternion.identity),
+                Part(new Vector3(0f, 0.48f, -0.35f), new Vector3(0.5f, 0.28f, 0.45f), Quaternion.identity),
+                Rod(new Vector3(0f, 0.72f, 0.7f), new Vector3(0.1f, 0.85f, 0.1f), Quaternion.Euler(72f, 0f, 0f)),
+                Part(new Vector3(-0.35f, 0.16f, -0.7f), new Vector3(0.12f, 0.08f, 0.28f), Quaternion.identity),
+                Part(new Vector3(0.35f, 0.16f, -0.7f), new Vector3(0.12f, 0.08f, 0.28f), Quaternion.identity)
             );
             artillery.name = "Artillery";
             return artillery;
@@ -450,12 +531,14 @@ namespace Yonkers
         {
             if (barracks != null) return barracks;
             barracks = Combine(
-                Part(new Vector3(0f, 0.5f, 0f), new Vector3(1.7f, 0.85f, 1.2f), Quaternion.identity),
-                Part(new Vector3(0f, 1.05f, 0f), new Vector3(1.9f, 0.18f, 1.4f), Quaternion.identity),
-                Part(new Vector3(0.55f, 1.35f, -0.3f), new Vector3(0.28f, 0.55f, 0.28f), Quaternion.identity),
-                Part(new Vector3(0f, 0.4f, 0.62f), new Vector3(0.42f, 0.55f, 0.08f), Quaternion.identity),
-                Part(new Vector3(-0.7f, 0.55f, 0.62f), new Vector3(0.08f, 0.7f, 0.08f), Quaternion.identity),
-                Part(new Vector3(0.7f, 0.55f, 0.62f), new Vector3(0.08f, 0.7f, 0.08f), Quaternion.identity)
+                Part(new Vector3(0f, 0.45f, 0f), new Vector3(1.65f, 0.8f, 1.15f), Quaternion.identity),
+                Part(new Vector3(0f, 0.95f, 0f), new Vector3(1.8f, 0.16f, 1.35f), Quaternion.identity),
+                Part(new Vector3(0f, 1.15f, -0.15f), new Vector3(1.2f, 0.22f, 0.7f), Quaternion.identity),
+                Part(new Vector3(0.62f, 1.4f, -0.35f), new Vector3(0.22f, 0.45f, 0.22f), Quaternion.identity),
+                Part(new Vector3(0f, 0.42f, 0.6f), new Vector3(0.4f, 0.55f, 0.08f), Quaternion.identity),
+                Part(new Vector3(-0.55f, 0.55f, 0.58f), new Vector3(0.22f, 0.28f, 0.06f), Quaternion.identity),
+                Part(new Vector3(0.55f, 0.55f, 0.58f), new Vector3(0.22f, 0.28f, 0.06f), Quaternion.identity),
+                Rod(new Vector3(-0.7f, 0.7f, 0.62f), new Vector3(0.05f, 0.35f, 0.05f), Quaternion.identity)
             );
             barracks.name = "Barracks";
             return barracks;
@@ -465,12 +548,13 @@ namespace Yonkers
         {
             if (airport != null) return airport;
             airport = Combine(
-                Part(new Vector3(0f, 0.08f, 0f), new Vector3(1.9f, 0.12f, 1.9f), Quaternion.identity),
-                Part(new Vector3(-0.62f, 0.85f, -0.55f), new Vector3(0.28f, 1.45f, 0.28f), Quaternion.identity),
-                Part(new Vector3(-0.62f, 1.65f, -0.55f), new Vector3(0.55f, 0.14f, 0.55f), Quaternion.identity),
-                Part(new Vector3(0.2f, 0.18f, 0.15f), new Vector3(1.15f, 0.05f, 0.18f), Quaternion.identity),
-                Part(new Vector3(-0.15f, 0.18f, -0.2f), new Vector3(0.18f, 0.05f, 1.15f), Quaternion.identity),
-                Part(new Vector3(0.55f, 0.55f, 0.55f), new Vector3(0.06f, 0.7f, 0.06f), Quaternion.identity)
+                Part(new Vector3(0f, 0.06f, 0f), new Vector3(2.05f, 0.1f, 1.7f), Quaternion.identity),
+                Part(new Vector3(0.15f, 0.4f, -0.15f), new Vector3(1.35f, 0.45f, 0.85f), Quaternion.identity),
+                Part(new Vector3(0.15f, 0.72f, -0.15f), new Vector3(1.55f, 0.08f, 1.05f), Quaternion.identity),
+                Part(new Vector3(0.85f, 0.28f, 0.45f), new Vector3(0.55f, 0.32f, 0.08f), Quaternion.identity),
+                Rod(new Vector3(-0.7f, 0.85f, -0.45f), new Vector3(0.1f, 0.7f, 0.1f), Quaternion.identity),
+                Part(new Vector3(-0.7f, 1.6f, -0.45f), new Vector3(0.28f, 0.08f, 0.28f), Quaternion.identity),
+                Part(new Vector3(0.15f, 0.12f, 0.35f), new Vector3(1.1f, 0.02f, 0.08f), Quaternion.identity)
             );
             airport.name = "Airport";
             return airport;
@@ -480,11 +564,14 @@ namespace Yonkers
         {
             if (plant != null) return plant;
             plant = Combine(
-                Part(new Vector3(0f, 0.55f, 0f), new Vector3(1.55f, 0.95f, 1.3f), Quaternion.identity),
-                Part(new Vector3(0.48f, 1.4f, -0.28f), new Vector3(0.26f, 1.35f, 0.26f), Quaternion.identity),
-                Part(new Vector3(-0.35f, 1.15f, -0.35f), new Vector3(0.18f, 0.7f, 0.18f), Quaternion.identity),
-                Part(new Vector3(0f, 1.15f, 0.15f), new Vector3(1.15f, 0.1f, 0.1f), Quaternion.identity),
-                Part(new Vector3(-0.45f, 0.55f, 0.68f), new Vector3(0.6f, 0.45f, 0.08f), Quaternion.identity)
+                Part(new Vector3(0f, 0.5f, 0f), new Vector3(1.75f, 0.95f, 1.35f), Quaternion.identity),
+                Part(new Vector3(0f, 1.05f, 0f), new Vector3(1.85f, 0.12f, 1.5f), Quaternion.identity),
+                Rod(new Vector3(0.55f, 1.45f, -0.3f), new Vector3(0.22f, 0.55f, 0.22f), Quaternion.identity),
+                Rod(new Vector3(-0.45f, 1.2f, -0.35f), new Vector3(0.14f, 0.32f, 0.14f), Quaternion.identity),
+                Part(new Vector3(0.55f, 2.05f, -0.3f), new Vector3(0.32f, 0.08f, 0.32f), Quaternion.identity),
+                Part(new Vector3(0f, 0.7f, 0.15f), new Vector3(1.3f, 0.08f, 0.08f), Quaternion.identity),
+                Part(new Vector3(-0.55f, 0.45f, 0.7f), new Vector3(0.55f, 0.55f, 0.08f), Quaternion.identity),
+                Part(new Vector3(0.7f, 0.85f, 0.2f), new Vector3(0.45f, 0.08f, 0.08f), Quaternion.Euler(0f, 0f, 28f))
             );
             plant.name = "Plant";
             return plant;
@@ -556,6 +643,56 @@ namespace Yonkers
                 mesh = CubeMesh(),
                 transform = Matrix4x4.TRS(pos, rot, scale)
             };
+        }
+
+        // Unity's cylinder is 2 units tall on Y and 1 unit across.
+        static CombineInstance Rod(Vector3 pos, Vector3 scale, Quaternion rot)
+        {
+            return new CombineInstance
+            {
+                mesh = CylinderMesh(),
+                transform = Matrix4x4.TRS(pos, rot, scale)
+            };
+        }
+
+        static readonly Quaternion Barrel = Quaternion.Euler(90f, 0f, 0f);
+
+        public static Material FactionMat(int faction, bool dark)
+        {
+            FactionRole role = FactionCatalog.Role(faction);
+            float metal = 0.3f;
+            float smooth = 0.34f;
+            if (role == FactionRole.Ground) { metal = 0.18f; smooth = 0.16f; }
+            else if (role == FactionRole.Air) { metal = 0.06f; smooth = 0.58f; }
+            else { metal = 0.1f; smooth = 0.3f; }
+            Color tint = dark ? FactionCatalog.Dark(faction) : FactionCatalog.Color(faction);
+            return MakeLit(tint, metal, smooth);
+        }
+
+        public static Material AccentMat(int faction)
+        {
+            Color tint = FactionCatalog.Accent(faction);
+            var mat = MakeLit(tint, 0.35f, 0.55f);
+            if (FactionCatalog.Role(faction) == FactionRole.Air && mat.HasProperty("_EmissionColor"))
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", tint * 1.7f);
+            }
+            return mat;
+        }
+
+        public static Mesh WallFor(FactionRole role)
+        {
+            if (role == FactionRole.Air) return AirWall();
+            if (role == FactionRole.Balanced) return MidWall();
+            return WallMesh();
+        }
+
+        public static Mesh TurretFor(FactionRole role)
+        {
+            if (role == FactionRole.Air) return AirTurret();
+            if (role == FactionRole.Balanced) return MidTurret();
+            return TurretMesh();
         }
 
         public struct Stamp

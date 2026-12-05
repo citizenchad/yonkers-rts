@@ -52,16 +52,23 @@ namespace Yonkers
 
         public static Color Color(int index)
         {
-            if (index == 1) return new Color(0.78f, 0.46f, 0.22f);
-            if (index == 2) return new Color(0.38f, 0.52f, 0.72f);
-            return new Color(0.55f, 0.58f, 0.32f);
+            if (index == 1) return new Color(0.76f, 0.56f, 0.32f);
+            if (index == 2) return new Color(0.82f, 0.90f, 0.96f);
+            return new Color(0.36f, 0.48f, 0.24f);
         }
 
         public static Color Dark(int index)
         {
-            Color color = Color(index) * 0.62f;
-            color.a = 1f;
-            return color;
+            if (index == 1) return new Color(0.40f, 0.28f, 0.16f);
+            if (index == 2) return new Color(0.28f, 0.42f, 0.60f);
+            return new Color(0.22f, 0.24f, 0.15f);
+        }
+
+        public static Color Accent(int index)
+        {
+            if (index == 1) return new Color(0.93f, 0.76f, 0.32f);
+            if (index == 2) return new Color(1f, 0.74f, 0.26f);
+            return new Color(0.82f, 0.36f, 0.12f);
         }
 
         public static int WallCost(int index)

@@ -160,7 +160,9 @@ namespace Yonkers
         {
             if (!CanOccupy(x, z)) return false;
             int faction = FactionCatalog.Active();
-            var wall = Make<Wall>("Wall", x, z, 1, 1, FactionCatalog.WallHp(faction), ProcMesh.WallMesh(), ProcMesh.Concrete(), 0f);
+            FactionRole role = FactionCatalog.Role(faction);
+            var wall = Make<Wall>("Wall", x, z, 1, 1, FactionCatalog.WallHp(faction), ProcMesh.WallFor(role), ProcMesh.FactionMat(faction, role == FactionRole.Ground), 0f);
+            if (wall.transform.childCount > 0) FactionLook.Wall(wall.transform.GetChild(0), faction);
             if (!alongX) wall.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             wall.starter = starter;
             wall.tier = 0;
@@ -200,7 +202,8 @@ namespace Yonkers
             int cost;
             FactionCatalog.TurretStats(faction, out hp, out range, out damage, out interval, out cost);
             if (GameRoot.I != null && (GameRoot.I.tech & 2) != 0) range += 1.5f;
-            var turret = Make<Turret>("Turret", x, z, 1, 1, hp, ProcMesh.TurretMesh(), ProcMesh.MakeLit(FactionCatalog.Dark(faction), 0.2f, 0.28f), 0f);
+            var turret = Make<Turret>("Turret", x, z, 1, 1, hp, ProcMesh.TurretFor(FactionCatalog.Role(faction)), ProcMesh.FactionMat(faction, true), 0f);
+            if (turret.transform.childCount > 0) FactionLook.Turret(turret.transform.GetChild(0), faction);
             turret.cost = cost;
             turret.range = range;
             turret.damage = damage;
@@ -246,7 +249,8 @@ namespace Yonkers
             if (kind == ProducerKind.Airport) mesh = ProcMesh.AirportMesh();
             else if (kind == ProducerKind.Plant) mesh = ProcMesh.PlantMesh();
             var yard = Make<Structure>(FactionCatalog.ProducerName(faction, kind), x, z, 2, 2,
-                FactionCatalog.ProducerHp(faction, kind), mesh, ProcMesh.MakeLit(FactionCatalog.Color(faction), 0.12f, 0.2f), 0f);
+                FactionCatalog.ProducerHp(faction, kind), mesh, ProcMesh.FactionMat(faction, false), 0f);
+            if (yard.transform.childCount > 0) FactionLook.Building(yard.transform.GetChild(0), faction, kind == ProducerKind.Plant, kind == ProducerKind.Airport);
             yard.producer = kind;
             yard.cost = FactionCatalog.ProducerCost(faction, kind);
             yard.health.Died += () => OnDestroyed(yard);
@@ -279,7 +283,8 @@ namespace Yonkers
             float hp, range, damage, interval;
             int cost;
             FactionCatalog.CannonStats(faction, out hp, out range, out damage, out interval, out cost);
-            var turret = Make<Turret>("Cannon", x, z, 1, 1, hp, ProcMesh.CannonMesh(), ProcMesh.MakeLit(FactionCatalog.Color(faction), 0.18f, 0.24f), 0f);
+            var turret = Make<Turret>("Cannon", x, z, 1, 1, hp, ProcMesh.CannonMesh(), ProcMesh.FactionMat(faction, true), 0f);
+            if (turret.transform.childCount > 0) FactionLook.Turret(turret.transform.GetChild(0), faction);
             turret.cost = cost;
             turret.heavy = true;
             turret.range = range;
@@ -400,13 +405,13 @@ namespace Yonkers
             if (FactionCatalog.Role(faction) == FactionRole.Air) postMesh = ProcMesh.AirportMesh();
             else if (FactionCatalog.Role(faction) == FactionRole.Ground) postMesh = ProcMesh.PlantMesh();
             var post = Make<CommandPost>("Command Post", GameConfig.CpX, GameConfig.CpZ, GameConfig.CpW, GameConfig.CpH,
-                GameConfig.CpHp, postMesh, ProcMesh.MakeLit(FactionCatalog.Color(faction), 0.12f, 0.2f), 0f);
+                GameConfig.CpHp, postMesh, ProcMesh.FactionMat(faction, false), 0f);
             post.cost = 0;
             post.producer = FactionCatalog.Role(faction) == FactionRole.Air ? ProducerKind.Airport : ProducerKind.None;
             post.health.Died += () => { if (GameRoot.I != null) GameRoot.I.EndRun(false); };
             post.health.Damaged += OnCpDamaged;
-            var antenna = ProcMesh.Visual(ProcMesh.CubeMesh(), ProcMesh.Metal(), post.transform, new Vector3(0.2f, 2.1f, -0.2f), 1f);
-            antenna.transform.localScale = new Vector3(0.05f, 1.4f, 0.05f);
+            if (post.transform.childCount > 0)
+                FactionLook.Building(post.transform.GetChild(0), faction, FactionCatalog.Role(faction) == FactionRole.Ground, FactionCatalog.Role(faction) == FactionRole.Air);
             return post;
         }
 

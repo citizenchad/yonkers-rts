@@ -2,6 +2,28 @@
 
 After every significant pass, add a new entry at the top of this file and overwrite `STATUS.md`. Keep the older entries. Do not put machine paths, credentials, or local save files in either file.
 
+## Alpha 1.2
+
+**Version:** Alpha 1.2, shown on the splash and the main menu.
+
+**What changed:** Each faction now has its own shapes and colors. Lanterns are pale, with long thin aircraft, a low hangar, a light rail wall, and a tall sensor turret with a glowing lamp. Marshals are tan, with a crenellated barracks, a plain turret, rifle troops, and a swept fighter. Wardens are olive and heavier: a plant with stacks, a thick armored wall, a low bunker turret, and a wide tank with a long barrel. Aircraft are smaller and thinner than the last pass. Faction trim marks the nose, the wall cap, or the roof.
+
+**What looks better:** The three lineup shots read as different armies. A pale flying wing is not the olive tank, and the walls are no longer one shared concrete slab. The gunship side view is a slim twin-tail shape with a nose light.
+
+**Known issues:**
+
+- The models are still blocky. Lanterns are a refined low-poly read, not smooth anime surfaces. The dusk sun warms the pale paint, so it does not stay a cool blue.
+- `qa-screenshots/gunship-side.png` shows the new silhouette, and the plane is small in that wide frame.
+- Some trees still draw on top of black, unexplored ground.
+- Planes are still simple. This run's scripted strafe only nosed down to -4.
+- The automated run did not click a mine, a ditch, a research, or a skill-tree rank.
+- Wall drag is still a straight row or column. Later waves still cap at 120 bodies. Path searches are still limited to six a frame.
+
+**QA:** Play-mode run, log in `qa-screenshots/qa.txt`. Console: errors 0.
+
+- Lanterns lined 3 aircraft. Marshals lined 3. Wardens lined 4. Shots: `qa-screenshots/look-lanterns.png`, `qa-screenshots/look-marshals.png`, `qa-screenshots/look-wardens.png`. Wider yard shots are `faction-air.png`, `faction-balanced.png`, and `faction-ground.png`.
+- The rest of the run still held. Post at 28,34. Supplies 220. A rifle moved 1.0 along a path. Fog revealed 658 cells. The scout refueled and launched again. Fire still stopped at 8 trees. The post was alive when the next countdown started.
+
 ## Alpha 1.1
 
 **Version:** Alpha 1.1, shown on the splash and the main menu.
