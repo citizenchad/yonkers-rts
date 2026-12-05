@@ -52,10 +52,25 @@ namespace Yonkers
         public readonly List<Turret> turrets = new List<Turret>();
         float shakeCd;
         bool dirty;
+        Transform factionFlag;
 
         public int TurretCount { get { return turrets.Count; } }
         public int WallCount { get { return walls.Count; } }
         public float CpFraction { get { return command != null && command.health != null ? command.health.Fraction : 0f; } }
+
+        public void ShowFaction(Color color)
+        {
+            if (command == null) return;
+            if (factionFlag == null)
+            {
+                var flag = ProcMesh.Visual(ProcMesh.CubeMesh(), ProcMesh.MakeLit(color, 0.08f, 0.25f), command.transform, new Vector3(0f, 2.55f, 0.35f), 1f);
+                flag.name = "Faction";
+                flag.transform.localScale = new Vector3(0.7f, 0.34f, 0.08f);
+                factionFlag = flag.transform;
+            }
+            var rend = factionFlag.GetComponent<Renderer>();
+            if (rend != null) rend.material.color = color;
+        }
 
         public void Init(GridBoard grid)
         {

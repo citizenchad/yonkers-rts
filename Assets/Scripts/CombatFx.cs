@@ -86,7 +86,11 @@ namespace Yonkers
 
         void Update()
         {
-            if (Input.GetKeyDown(KeyCode.M)) muted = !muted;
+            if (Input.GetKeyDown(KeyCode.M))
+            {
+                muted = !muted;
+                if (GameRoot.I != null) GameRoot.I.ApplyAudio();
+            }
             float dt = Time.deltaTime;
             if (shotCd > 0f) shotCd -= dt;
             if (flash != null && flash.intensity > 0f)

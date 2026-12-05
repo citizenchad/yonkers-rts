@@ -28,10 +28,14 @@ namespace Yonkers
 
     public enum RunPhase
     {
-        Menu = 0,
-        Combat = 1,
-        Victory = 2,
-        Defeat = 3
+        Splash = 0,
+        MainMenu = 1,
+        Settings = 2,
+        FactionSelect = 3,
+        Menu = 4,
+        Combat = 5,
+        Victory = 6,
+        Defeat = 7
     }
 
     // Open farm. The command post sits in the middle. The yard around it is the build area.

@@ -5,7 +5,9 @@ namespace Yonkers
     public class GameRoot : MonoBehaviour
     {
         public static GameRoot I;
-        public RunPhase phase = RunPhase.Menu;
+        public RunPhase phase = RunPhase.Splash;
+        public string notice = "";
+        float splashLeft = 2.8f;
         public float supplies;
         public int kills;
         public int scrapEarned;
@@ -60,17 +62,75 @@ namespace Yonkers
             build.Init(board, defenses, army);
             hud = gameObject.AddComponent<HudOverlay>();
             hud.mini = miniTex;
-            phase = RunPhase.Menu;
+            phase = RunPhase.Splash;
             RefreshFlow();
             cam.Snap(BaseFocus());
+            ApplyAudio();
+            if (meta.HasProfile) defenses.ShowFaction(FactionCatalog.Color(meta.faction));
         }
 
         void Update()
         {
+            if (phase == RunPhase.Splash)
+            {
+                splashLeft -= Time.deltaTime;
+                if (splashLeft <= 0f || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))
+                    OpenMain();
+            }
             if (phase == RunPhase.Combat && horde != null && horde.IsWaiting)
                 supplies += GameConfig.WaitIncome * Time.deltaTime;
             if (phase == RunPhase.Menu && Input.GetKeyDown(KeyCode.Return)) StartRun();
             if ((phase == RunPhase.Victory || phase == RunPhase.Defeat) && Input.GetKeyDown(KeyCode.Return)) ReturnToMenu();
+        }
+
+        public void OpenMain()
+        {
+            if (phase == RunPhase.Combat) return;
+            notice = "";
+            phase = RunPhase.MainMenu;
+        }
+
+        public void OpenSettings()
+        {
+            notice = "";
+            phase = RunPhase.Settings;
+        }
+
+        public void BeginNewGame()
+        {
+            notice = "";
+            phase = RunPhase.FactionSelect;
+        }
+
+        public void ChooseFaction(int index)
+        {
+            meta.ChooseFaction(index);
+            defenses.ShowFaction(FactionCatalog.Color(index));
+            StartRun();
+        }
+
+        public void LoadGame()
+        {
+            if (!MetaProgress.FileExists() || !meta.HasProfile)
+            {
+                notice = "NO SAVE";
+                phase = RunPhase.MainMenu;
+                return;
+            }
+            notice = "";
+            defenses.ShowFaction(FactionCatalog.Color(meta.faction));
+            defenses.ResetForRun();
+            army.Clear();
+            horde.Clear();
+            phase = RunPhase.Menu;
+            RefreshFlow();
+        }
+
+        public void ApplyAudio()
+        {
+            float level = meta != null ? meta.volume : 0.8f;
+            if (fx != null && fx.muted) level = 0f;
+            AudioListener.volume = level;
         }
 
         public void RefreshFlow()
@@ -82,7 +142,7 @@ namespace Yonkers
 
         public void StartRun()
         {
-            if (phase == RunPhase.Combat) return;
+            if (phase == RunPhase.Combat || meta == null || !meta.HasProfile) return;
             defenses.ResetForRun();
             army.Clear();
             horde.Begin();
@@ -94,6 +154,7 @@ namespace Yonkers
             phase = RunPhase.Combat;
             RefreshFlow();
             if (build != null) build.mode = BuildMode.Wall;
+            defenses.ShowFaction(FactionCatalog.Color(meta.faction));
             cam.Snap(BaseFocus());
         }
 

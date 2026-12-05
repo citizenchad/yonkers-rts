@@ -37,8 +37,13 @@ namespace Yonkers
             text.fontSize = Mathf.RoundToInt(16f * scale);
             small.fontSize = Mathf.RoundToInt(13f * scale);
             big.fontSize = Mathf.RoundToInt(42f * scale);
-            if (GameRoot.I.phase == RunPhase.Menu) DrawMenu();
-            else if (GameRoot.I.phase == RunPhase.Victory || GameRoot.I.phase == RunPhase.Defeat) DrawEnd();
+            RunPhase phase = GameRoot.I.phase;
+            if (phase == RunPhase.Splash) DrawSplash();
+            else if (phase == RunPhase.MainMenu) DrawMain();
+            else if (phase == RunPhase.Settings) DrawSettings();
+            else if (phase == RunPhase.FactionSelect) DrawFactions();
+            else if (phase == RunPhase.Menu) DrawMenu();
+            else if (phase == RunPhase.Victory || phase == RunPhase.Defeat) DrawEnd();
             else DrawCombat();
         }
 
@@ -48,7 +53,15 @@ namespace Yonkers
             Horde horde = root.horde;
             Rect top = R(12, 10, 360, 78);
             Panel(top);
-            Label(new Rect(top.x + 12f * scale, top.y + 6f * scale, top.width, 22f * scale), "YONKERS  WAVE " + horde.DisplayWave + " / 5", text);
+            Label(new Rect(top.x + 12f * scale, top.y + 6f * scale, top.width - 120f * scale, 22f * scale), "YONKERS  WAVE " + horde.DisplayWave + " / 5", text);
+            if (root.meta != null && root.meta.HasProfile)
+            {
+                Color prev = small.normal.textColor;
+                small.normal.textColor = FactionCatalog.Color(root.meta.faction);
+                Label(new Rect(top.x + top.width - 130f * scale, top.y + 8f * scale, 118f * scale, 20f * scale), FactionCatalog.Name(root.meta.faction), small);
+                small.normal.textColor = prev;
+                Fill(new Rect(top.x, top.y + top.height - 3f * scale, top.width, 3f * scale), FactionCatalog.Color(root.meta.faction));
+            }
             if (horde.IsWaiting)
             {
                 Button(new Rect(top.x + 12f * scale, top.y + 32f * scale, top.width - 24f * scale, 36f * scale),
@@ -121,7 +134,11 @@ namespace Yonkers
             Label(new Rect(card.x, card.y + 18f * scale, card.width, 48f * scale), "YONKERS", big);
             big.alignment = TextAnchor.UpperLeft;
             small.alignment = TextAnchor.MiddleCenter;
-            Label(new Rect(card.x, card.y + 68f * scale, card.width, 22f * scale), "HOLD THE FARM", small);
+            string faction = meta.HasProfile ? FactionCatalog.Name(meta.faction) : "HOLD THE FARM";
+            Color old = small.normal.textColor;
+            if (meta.HasProfile) small.normal.textColor = FactionCatalog.Color(meta.faction);
+            Label(new Rect(card.x, card.y + 68f * scale, card.width, 22f * scale), faction, small);
+            small.normal.textColor = old;
             small.alignment = TextAnchor.UpperLeft;
             Label(new Rect(card.x + 24f * scale, card.y + 100f * scale, card.width - 40f, 22f * scale), "SCRAP " + meta.scrap + "    BEST WAVE " + meta.bestWave + "    RUNS " + meta.runs, text);
 
@@ -137,10 +154,109 @@ namespace Yonkers
                 root.BuyGunnery();
             Label(new Rect(card.x + 24f * scale, card.y + 304f * scale, card.width - 40f, 20f * scale), "+15% rifle, gun, and cannon damage per rank", small);
 
-            if (Button(new Rect(card.x + 24f * scale, card.y + 360f * scale, card.width - 48f * scale, 52f * scale), "DEPLOY", true, null))
+            if (Button(new Rect(card.x + 24f * scale, card.y + 340f * scale, card.width - 48f * scale, 48f * scale), "DEPLOY", true, null))
                 root.StartRun();
-            Label(new Rect(card.x + 24f * scale, card.y + 424f * scale, card.width - 40f, 70f * scale),
-                "WASD or middle mouse pans. Wheel zooms.\nSeal the yard. H sets a hold. Space calls the next wave.\nRight click cancels. M mutes. Keep the post alive for 5 waves.", small);
+            if (Button(new Rect(card.x + 24f * scale, card.y + 396f * scale, card.width - 48f * scale, 36f * scale), "MAIN MENU", false, null))
+                root.OpenMain();
+            Label(new Rect(card.x + 24f * scale, card.y + 440f * scale, card.width - 40f, 60f * scale),
+                "Seal the yard. H sets a hold. Space calls the next wave.\nM mutes. Keep the post alive for 5 waves.", small);
+        }
+
+        void DrawSplash()
+        {
+            Rect card = new Rect((Screen.width - 520f * scale) * 0.5f, (Screen.height - 280f * scale) * 0.5f, 520f * scale, 280f * scale);
+            Panel(card);
+            big.alignment = TextAnchor.MiddleCenter;
+            Label(new Rect(card.x, card.y + 36f * scale, card.width, 56f * scale), "YONKERS", big);
+            small.alignment = TextAnchor.MiddleCenter;
+            Label(new Rect(card.x, card.y + 100f * scale, card.width, 28f * scale), GameVersion.Label, text);
+            Label(new Rect(card.x, card.y + 132f * scale, card.width, 22f * scale), "HOLD THE FARM", small);
+            if (Button(new Rect(card.x + 80f * scale, card.y + 190f * scale, card.width - 160f * scale, 48f * scale), "CONTINUE", true, null))
+                GameRoot.I.OpenMain();
+            big.alignment = TextAnchor.UpperLeft;
+            small.alignment = TextAnchor.UpperLeft;
+        }
+
+        void DrawMain()
+        {
+            GameRoot root = GameRoot.I;
+            Rect card = new Rect((Screen.width - 460f * scale) * 0.5f, (Screen.height - 460f * scale) * 0.5f, 460f * scale, 460f * scale);
+            Panel(card);
+            big.alignment = TextAnchor.MiddleCenter;
+            Label(new Rect(card.x, card.y + 22f * scale, card.width, 52f * scale), "YONKERS", big);
+            big.alignment = TextAnchor.UpperLeft;
+            small.alignment = TextAnchor.MiddleCenter;
+            Label(new Rect(card.x, card.y + 78f * scale, card.width, 22f * scale), "HOLD THE FARM", small);
+            small.alignment = TextAnchor.UpperLeft;
+            if (!string.IsNullOrEmpty(root.notice))
+            {
+                Color prev = small.normal.textColor;
+                small.normal.textColor = ArtPalette.Alert;
+                small.alignment = TextAnchor.MiddleCenter;
+                Label(new Rect(card.x, card.y + 104f * scale, card.width, 20f * scale), root.notice, small);
+                small.normal.textColor = prev;
+                small.alignment = TextAnchor.UpperLeft;
+            }
+            if (Button(new Rect(card.x + 40f * scale, card.y + 140f * scale, card.width - 80f * scale, 52f * scale), "NEW GAME", true, null))
+                root.BeginNewGame();
+            bool canLoad = root.meta != null && root.meta.HasProfile && MetaProgress.FileExists();
+            if (Button(new Rect(card.x + 40f * scale, card.y + 206f * scale, card.width - 80f * scale, 52f * scale), canLoad ? "LOAD GAME" : "LOAD GAME", false, null))
+                root.LoadGame();
+            if (Button(new Rect(card.x + 40f * scale, card.y + 272f * scale, card.width - 80f * scale, 52f * scale), "SETTINGS", false, null))
+                root.OpenSettings();
+            small.alignment = TextAnchor.MiddleCenter;
+            Label(new Rect(card.x, card.y + 360f * scale, card.width, 24f * scale), GameVersion.Label, small);
+            Label(new Rect(card.x, card.y + 386f * scale, card.width, 40f * scale), canLoad ? FactionCatalog.Name(root.meta.faction) + "  SAVED" : "NO SAVED GAME", small);
+            small.alignment = TextAnchor.UpperLeft;
+        }
+
+        void DrawFactions()
+        {
+            GameRoot root = GameRoot.I;
+            Rect card = new Rect((Screen.width - 520f * scale) * 0.5f, (Screen.height - 460f * scale) * 0.5f, 520f * scale, 460f * scale);
+            Panel(card);
+            big.alignment = TextAnchor.MiddleCenter;
+            Label(new Rect(card.x, card.y + 16f * scale, card.width, 48f * scale), "FACTION", big);
+            big.alignment = TextAnchor.UpperLeft;
+            small.alignment = TextAnchor.MiddleCenter;
+            Label(new Rect(card.x, card.y + 64f * scale, card.width, 22f * scale), "CHOOSE ONE FOR THIS SAVE", small);
+            small.alignment = TextAnchor.UpperLeft;
+            for (int i = 0; i < FactionCatalog.Count; i++)
+            {
+                int index = i;
+                Rect row = new Rect(card.x + 28f * scale, card.y + 104f * scale + i * 96f * scale, card.width - 56f * scale, 44f * scale);
+                if (Button(row, FactionCatalog.Name(i), false, null))
+                    root.ChooseFaction(index);
+                Fill(new Rect(row.x + 6f * scale, row.y + 8f * scale, 8f * scale, row.height - 16f * scale), FactionCatalog.Color(i));
+                small.alignment = TextAnchor.MiddleCenter;
+                Label(new Rect(row.x, row.y + row.height + 2f * scale, row.width, 20f * scale), FactionCatalog.Blurb(i), small);
+                small.alignment = TextAnchor.UpperLeft;
+            }
+            if (Button(new Rect(card.x + 28f * scale, card.y + card.height - 52f * scale, 140f * scale, 36f * scale), "BACK", false, null))
+                root.OpenMain();
+        }
+
+        void DrawSettings()
+        {
+            GameRoot root = GameRoot.I;
+            Rect card = new Rect((Screen.width - 460f * scale) * 0.5f, (Screen.height - 320f * scale) * 0.5f, 460f * scale, 320f * scale);
+            Panel(card);
+            big.alignment = TextAnchor.MiddleCenter;
+            Label(new Rect(card.x, card.y + 16f * scale, card.width, 48f * scale), "SETTINGS", big);
+            big.alignment = TextAnchor.UpperLeft;
+            Label(new Rect(card.x + 32f * scale, card.y + 90f * scale, card.width - 64f, 22f * scale), "VOLUME  " + Mathf.RoundToInt(root.meta.volume * 100f), text);
+            float next = GUI.HorizontalSlider(new Rect(card.x + 32f * scale, card.y + 124f * scale, card.width - 64f * scale, 24f * scale), root.meta.volume, 0.05f, 1f);
+            if (Mathf.Abs(next - root.meta.volume) > 0.001f)
+            {
+                root.meta.volume = next;
+                root.meta.data.volumeSet = 1;
+                root.ApplyAudio();
+            }
+            if (Event.current.type == EventType.MouseUp)
+                root.meta.Save();
+            Label(new Rect(card.x + 32f * scale, card.y + 160f * scale, card.width - 64f, 40f * scale), "M mutes during a fight.\nMore options later.", small);
+            if (Button(new Rect(card.x + 32f * scale, card.y + 230f * scale, card.width - 64f * scale, 48f * scale), "BACK", true, null))
+                root.OpenMain();
         }
 
         void DrawEnd()
