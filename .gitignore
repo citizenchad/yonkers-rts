@@ -8,3 +8,13 @@
 .vs/
 *.csproj
 *.sln
+
+# Same folders anywhere in the tree, including nested project output
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]in/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
