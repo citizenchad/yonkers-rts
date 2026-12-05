@@ -22,6 +22,9 @@ namespace Yonkers
         static Mesh scout;
         static Mesh gunship;
         static Mesh fighter;
+        static Mesh scoutGear;
+        static Mesh gunshipGear;
+        static Mesh fighterGear;
         static Mesh artillery;
         static Mesh barracks;
         static Mesh airport;
@@ -277,45 +280,95 @@ namespace Yonkers
         {
             if (scout != null) return scout;
             scout = Combine(
-                Part(new Vector3(0f, 0.32f, 0.15f), new Vector3(0.16f, 0.14f, 1.55f), Quaternion.identity),
-                Part(new Vector3(0f, 0.36f, 0.95f), new Vector3(0.1f, 0.1f, 0.28f), Quaternion.identity),
-                Part(new Vector3(0f, 0.34f, 0.05f), new Vector3(2.35f, 0.045f, 0.32f), Quaternion.identity),
-                Part(new Vector3(0f, 0.48f, -0.55f), new Vector3(0.04f, 0.28f, 0.22f), Quaternion.identity),
-                Part(new Vector3(0f, 0.4f, -0.62f), new Vector3(0.55f, 0.03f, 0.16f), Quaternion.identity)
+                Part(new Vector3(0f, 0.42f, 0.05f), new Vector3(0.22f, 0.16f, 2.55f), Quaternion.identity),
+                Part(new Vector3(0f, 0.4f, 1.4f), new Vector3(0.12f, 0.1f, 0.42f), Quaternion.identity),
+                Part(new Vector3(0f, 0.56f, 0.28f), new Vector3(0.2f, 0.12f, 0.46f), Quaternion.identity),
+                Part(new Vector3(0f, 0.58f, 0.18f), new Vector3(4.35f, 0.04f, 0.38f), Quaternion.identity),
+                Part(new Vector3(0f, 0.78f, -1.08f), new Vector3(0.045f, 0.46f, 0.22f), Quaternion.identity),
+                Part(new Vector3(0f, 0.52f, -1.16f), new Vector3(1.05f, 0.035f, 0.18f), Quaternion.identity)
             );
             scout.name = "Scout";
             return scout;
+        }
+
+        public static Mesh ScoutGearMesh()
+        {
+            if (scoutGear != null) return scoutGear;
+            scoutGear = Combine(
+                Part(new Vector3(0f, 0.24f, 0.35f), new Vector3(0.14f, 0.12f, 0.16f), Quaternion.identity),
+                Part(new Vector3(-1.15f, 0.5f, 0.28f), new Vector3(0.05f, 0.05f, 0.42f), Quaternion.identity),
+                Part(new Vector3(1.15f, 0.5f, 0.28f), new Vector3(0.05f, 0.05f, 0.42f), Quaternion.identity)
+            );
+            scoutGear.name = "ScoutGear";
+            return scoutGear;
         }
 
         public static Mesh GunshipMesh()
         {
             if (gunship != null) return gunship;
             gunship = Combine(
-                Part(new Vector3(0f, 0.4f, 0.05f), new Vector3(0.48f, 0.32f, 1.45f), Quaternion.identity),
-                Part(new Vector3(0f, 0.52f, 0.1f), new Vector3(2.15f, 0.08f, 0.42f), Quaternion.identity),
-                Part(new Vector3(-0.85f, 0.4f, 0.15f), new Vector3(0.22f, 0.16f, 0.55f), Quaternion.identity),
-                Part(new Vector3(0.85f, 0.4f, 0.15f), new Vector3(0.22f, 0.16f, 0.55f), Quaternion.identity),
-                Part(new Vector3(0f, 0.28f, 0.35f), new Vector3(0.12f, 0.12f, 0.55f), Quaternion.identity),
-                Part(new Vector3(0f, 0.58f, -0.62f), new Vector3(0.08f, 0.32f, 0.18f), Quaternion.identity),
-                Part(new Vector3(0f, 0.48f, -0.7f), new Vector3(0.42f, 0.05f, 0.16f), Quaternion.identity)
+                Part(new Vector3(0f, 0.5f, 0.02f), new Vector3(0.82f, 0.4f, 2.45f), Quaternion.identity),
+                Part(new Vector3(0f, 0.44f, 1.32f), new Vector3(0.5f, 0.28f, 0.7f), Quaternion.identity),
+                Part(new Vector3(0f, 0.78f, 0.42f), new Vector3(0.38f, 0.2f, 0.55f), Quaternion.identity),
+                Part(new Vector3(0f, 0.7f, -0.02f), new Vector3(4.9f, 0.1f, 0.82f), Quaternion.identity),
+                Part(new Vector3(-2.4f, 0.7f, 0.02f), new Vector3(0.14f, 0.26f, 0.58f), Quaternion.identity),
+                Part(new Vector3(2.4f, 0.7f, 0.02f), new Vector3(0.14f, 0.26f, 0.58f), Quaternion.identity),
+                Part(new Vector3(-1.05f, 0.38f, 0.08f), new Vector3(0.46f, 0.34f, 1.4f), Quaternion.identity),
+                Part(new Vector3(1.05f, 0.38f, 0.08f), new Vector3(0.46f, 0.34f, 1.4f), Quaternion.identity),
+                Part(new Vector3(-1.05f, 0.38f, 0.78f), new Vector3(0.52f, 0.38f, 0.14f), Quaternion.identity),
+                Part(new Vector3(1.05f, 0.38f, 0.78f), new Vector3(0.52f, 0.38f, 0.14f), Quaternion.identity),
+                Part(new Vector3(-0.32f, 1.02f, -1.08f), new Vector3(0.08f, 0.64f, 0.34f), Quaternion.identity),
+                Part(new Vector3(0.32f, 1.02f, -1.08f), new Vector3(0.08f, 0.64f, 0.34f), Quaternion.identity),
+                Part(new Vector3(0f, 0.82f, -1.18f), new Vector3(1.4f, 0.06f, 0.28f), Quaternion.identity)
             );
             gunship.name = "Gunship";
             return gunship;
+        }
+
+        public static Mesh GunshipGearMesh()
+        {
+            if (gunshipGear != null) return gunshipGear;
+            gunshipGear = Combine(
+                Part(new Vector3(0f, 0.24f, 1.45f), new Vector3(0.16f, 0.16f, 1.15f), Quaternion.identity),
+                Part(new Vector3(0f, 0.24f, 2.05f), new Vector3(0.24f, 0.24f, 0.14f), Quaternion.identity),
+                Part(new Vector3(-1.75f, 0.5f, 0.05f), new Vector3(0.1f, 0.28f, 0.14f), Quaternion.identity),
+                Part(new Vector3(1.75f, 0.5f, 0.05f), new Vector3(0.1f, 0.28f, 0.14f), Quaternion.identity),
+                Part(new Vector3(-1.75f, 0.3f, 0.22f), new Vector3(0.14f, 0.14f, 0.95f), Quaternion.identity),
+                Part(new Vector3(1.75f, 0.3f, 0.22f), new Vector3(0.14f, 0.14f, 0.95f), Quaternion.identity),
+                Part(new Vector3(-0.55f, 0.22f, 0.2f), new Vector3(0.18f, 0.18f, 0.62f), Quaternion.identity),
+                Part(new Vector3(0.55f, 0.22f, 0.2f), new Vector3(0.18f, 0.18f, 0.62f), Quaternion.identity)
+            );
+            gunshipGear.name = "GunshipGear";
+            return gunshipGear;
         }
 
         public static Mesh FighterMesh()
         {
             if (fighter != null) return fighter;
             fighter = Combine(
-                Part(new Vector3(0f, 0.34f, 0.1f), new Vector3(0.2f, 0.16f, 1.35f), Quaternion.identity),
-                Part(new Vector3(0f, 0.36f, 0.78f), new Vector3(0.12f, 0.1f, 0.28f), Quaternion.identity),
-                Part(new Vector3(-0.55f, 0.34f, 0.05f), new Vector3(0.85f, 0.04f, 0.28f), Quaternion.Euler(0f, 18f, 0f)),
-                Part(new Vector3(0.55f, 0.34f, 0.05f), new Vector3(0.85f, 0.04f, 0.28f), Quaternion.Euler(0f, -18f, 0f)),
-                Part(new Vector3(0f, 0.5f, -0.48f), new Vector3(0.05f, 0.28f, 0.22f), Quaternion.identity),
-                Part(new Vector3(0f, 0.4f, -0.58f), new Vector3(0.48f, 0.035f, 0.14f), Quaternion.identity)
+                Part(new Vector3(0f, 0.4f, 0.02f), new Vector3(0.28f, 0.18f, 2.15f), Quaternion.identity),
+                Part(new Vector3(0f, 0.38f, 1.18f), new Vector3(0.14f, 0.12f, 0.48f), Quaternion.identity),
+                Part(new Vector3(0f, 0.54f, 0.18f), new Vector3(0.18f, 0.1f, 0.38f), Quaternion.identity),
+                Part(new Vector3(-0.95f, 0.38f, -0.12f), new Vector3(1.65f, 0.045f, 0.36f), Quaternion.Euler(0f, 26f, 0f)),
+                Part(new Vector3(0.95f, 0.38f, -0.12f), new Vector3(1.65f, 0.045f, 0.36f), Quaternion.Euler(0f, -26f, 0f)),
+                Part(new Vector3(0f, 0.68f, -0.82f), new Vector3(0.05f, 0.46f, 0.3f), Quaternion.identity),
+                Part(new Vector3(-0.28f, 0.46f, -0.95f), new Vector3(0.55f, 0.035f, 0.16f), Quaternion.Euler(0f, 16f, 0f)),
+                Part(new Vector3(0.28f, 0.46f, -0.95f), new Vector3(0.55f, 0.035f, 0.16f), Quaternion.Euler(0f, -16f, 0f))
             );
             fighter.name = "Fighter";
             return fighter;
+        }
+
+        public static Mesh FighterGearMesh()
+        {
+            if (fighterGear != null) return fighterGear;
+            fighterGear = Combine(
+                Part(new Vector3(0f, 0.28f, 1.05f), new Vector3(0.06f, 0.06f, 0.7f), Quaternion.identity),
+                Part(new Vector3(-0.85f, 0.26f, 0.05f), new Vector3(0.1f, 0.1f, 0.62f), Quaternion.identity),
+                Part(new Vector3(0.85f, 0.26f, 0.05f), new Vector3(0.1f, 0.1f, 0.62f), Quaternion.identity)
+            );
+            fighterGear.name = "FighterGear";
+            return fighterGear;
         }
 
         public static Mesh ArtilleryMesh()

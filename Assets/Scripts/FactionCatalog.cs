@@ -237,7 +237,7 @@ namespace Yonkers
             }
             else if (kind == UnitKind.Gunship)
             {
-                hp = 200f; range = 10f; damage = 22f; interval = 0.4f; cost = 22; speed = 5.1f; leash = 22f; train = 5.6f; cap = 4;
+                hp = 230f; range = 12.5f; damage = 28f; interval = 0.45f; cost = 22; speed = 5.3f; leash = 24f; train = 5.6f; cap = 4;
             }
             else if (kind == UnitKind.Fighter)
             {

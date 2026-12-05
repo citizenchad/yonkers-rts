@@ -13,6 +13,7 @@ namespace Yonkers.EditorTools
         static int frame;
         static int savedFaction = -1;
         static bool sawZombies;
+        static bool airShot;
         static double started;
         static readonly StringBuilder log = new StringBuilder();
         static readonly System.Collections.Generic.List<string> errors = new System.Collections.Generic.List<string>();
@@ -117,6 +118,11 @@ namespace Yonkers.EditorTools
             {
                 Time.timeScale = 12f;
                 if (root.horde != null && root.horde.Alive > 0) sawZombies = true;
+                if (!airShot && root.horde != null && root.horde.Alive >= 4)
+                {
+                    airShot = true;
+                    CaptureStrafe(root);
+                }
                 bool nextWave = root.horde != null && root.horde.wave >= 1 && root.horde.IsWaiting && !root.horde.allSpawned;
                 bool postAlive = root.defenses != null && root.defenses.command != null && root.defenses.CpFraction > 0f;
                 if ((sawZombies && nextWave) || (sawZombies && frame > 900) || frame > 3200)
@@ -131,6 +137,42 @@ namespace Yonkers.EditorTools
                     Finish("done");
                 }
             }
+        }
+
+        static void CaptureStrafe(GameRoot root)
+        {
+            Vector3 pad = new Vector3(GameConfig.CpX + 1f, 0f, GameConfig.CpZ + 1f);
+            ZombieAgent zombie = root.horde.FindNearest(pad, 36f);
+            if (zombie == null)
+            {
+                airShot = false;
+                return;
+            }
+            int cellX = GameConfig.CpX + 1;
+            int cellZ = GameConfig.CpZ + 4;
+            bool spawned = root.army.Deploy(UnitKind.Gunship, cellX, cellZ);
+            Soldier gun = root.army.First(UnitKind.Gunship);
+            if (!spawned || gun == null)
+            {
+                log.AppendLine("strafe spawn " + spawned);
+                return;
+            }
+            Vector3 zp = zombie.transform.position;
+            float before = zombie.hp;
+            gun.flight = 2;
+            gun.fuel = gun.fuelMax * 0.72f;
+            gun.hold = pad;
+            gun.nose = -14f;
+            gun.roll = 18f;
+            gun.transform.position = zp + new Vector3(-8f, 4.4f, -2.5f);
+            gun.transform.rotation = Quaternion.Euler(gun.nose, 20f, gun.roll);
+            for (int i = 0; i < 14; i++) gun.Tick(0.08f);
+            float after = zombie != null ? zombie.hp : 0f;
+            log.AppendLine("strafe flight " + gun.flight + " fuel " + gun.fuel.ToString("0.0") + " nose " + gun.nose.ToString("0.0") + " roll " + gun.roll.ToString("0.0") + " hp " + before.ToString("0.0") + " -> " + after.ToString("0.0") + " dmg " + gun.damage.ToString("0") + " range " + gun.range.ToString("0.0"));
+            FrameOffset(gun.transform, new Vector3(-7.5f, 2.4f, -6.5f));
+            Shot("gunship-attack");
+            if (root.army.First(UnitKind.Scout) == null)
+                root.army.Deploy(UnitKind.Scout, GameConfig.CpX + 2, GameConfig.CpZ + 3);
         }
 
         static string MeshLine()
@@ -171,7 +213,70 @@ namespace Yonkers.EditorTools
             }
             log.AppendLine(shot + " built " + built + " unit " + unitOk + " phase " + root.phase);
             Shot(shot);
-            if (unit == UnitKind.Scout && unitOk) CaptureFlight(root);
+            if (unit == UnitKind.Scout && unitOk)
+            {
+                CaptureFlight(root);
+                CaptureAir(root);
+            }
+        }
+
+        static void Pose(Soldier plane, Vector3 pos, Quaternion rot)
+        {
+            if (plane == null) return;
+            plane.flight = 4;
+            plane.fuel = plane.fuelMax;
+            plane.nose = rot.eulerAngles.x > 180f ? rot.eulerAngles.x - 360f : rot.eulerAngles.x;
+            plane.roll = rot.eulerAngles.z > 180f ? rot.eulerAngles.z - 360f : rot.eulerAngles.z;
+            plane.transform.position = pos;
+            plane.transform.rotation = rot;
+        }
+
+        static void FrameOffset(Transform plane, Vector3 offset)
+        {
+            Camera cam = Camera.main;
+            if (cam == null || plane == null) return;
+            cam.transform.position = plane.position + offset;
+            cam.transform.LookAt(plane.position);
+        }
+
+        static void CaptureAir(GameRoot root)
+        {
+            int px = GameConfig.BuildMinX + 4;
+            int pz = GameConfig.BuildMinZ + 6;
+            bool gunOk = root.army.Deploy(UnitKind.Gunship, px, pz);
+            bool fightOk = root.army.Deploy(UnitKind.Fighter, px + 2, pz);
+            Soldier gun = root.army.First(UnitKind.Gunship);
+            Soldier scout = root.army.First(UnitKind.Scout);
+            Soldier fighter = root.army.First(UnitKind.Fighter);
+            log.AppendLine("air spawn gunship " + gunOk + " fighter " + fightOk);
+            Vector3 park = new Vector3(14f, 8f, 18f);
+            Pose(gun, park, Quaternion.identity);
+            FrameOffset(gun.transform, new Vector3(9.2f, 1.35f, 0.15f));
+            Shot("gunship-side");
+            FrameOffset(gun.transform, new Vector3(0f, 1.05f, 8.4f));
+            Shot("gunship-front");
+            FrameOffset(gun.transform, new Vector3(0.35f, 11f, -0.9f));
+            Shot("gunship-top");
+            if (scout != null) Pose(scout, park + new Vector3(-7f, 0.2f, 1.5f), Quaternion.Euler(4f, 18f, -24f));
+            if (fighter != null) Pose(fighter, park + new Vector3(7.2f, -0.15f, 1.2f), Quaternion.Euler(-6f, -16f, 32f));
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                cam.transform.position = park + new Vector3(-1.5f, 3.6f, -16f);
+                cam.transform.LookAt(park + new Vector3(0.4f, 0.2f, 0.5f));
+            }
+            Shot("air-lineup");
+            if (gun == null) return;
+            gun.flight = 1;
+            gun.fuel = gun.fuelMax;
+            gun.nose = 10f;
+            gun.roll = 0f;
+            gun.transform.position = gun.hold + Vector3.up * 0.25f;
+            gun.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+            for (int i = 0; i < 18; i++) gun.Tick(0.12f);
+            log.AppendLine("gunship-fly flight " + gun.flight + " y " + gun.transform.position.y.ToString("0.00") + " fuel " + gun.fuel.ToString("0.0") + " nose " + gun.nose.ToString("0.0") + " roll " + gun.roll.ToString("0.0"));
+            FramePlane(root, gun.transform, 12f);
+            Shot("gunship-fly");
         }
 
         static void CaptureFlight(GameRoot root)
@@ -185,27 +290,28 @@ namespace Yonkers.EditorTools
             float y0 = plane.transform.position.y;
             for (int i = 0; i < 12; i++) plane.Tick(0.12f);
             log.AppendLine("takeoff y " + y0.ToString("0.00") + " -> " + plane.transform.position.y.ToString("0.00") + " flight " + plane.flight + " fuel " + plane.fuel.ToString("0.0"));
-            FramePlane(root, plane.transform);
+            FramePlane(root, plane.transform, 10f);
             Shot("plane-takeoff");
             for (int i = 0; i < 18; i++) plane.Tick(0.12f);
-            log.AppendLine("flying flight " + plane.flight + " y " + plane.transform.position.y.ToString("0.00") + " fuel " + plane.fuel.ToString("0.0"));
-            FramePlane(root, plane.transform);
+            log.AppendLine("flying flight " + plane.flight + " y " + plane.transform.position.y.ToString("0.00") + " fuel " + plane.fuel.ToString("0.0") + " nose " + plane.nose.ToString("0.0") + " roll " + plane.roll.ToString("0.0"));
+            FramePlane(root, plane.transform, 10f);
             Shot("plane-fly");
             plane.fuel = 0.3f;
             for (int i = 0; i < 8; i++) plane.Tick(0.12f);
-            log.AppendLine("rtb flight " + plane.flight + " fuel " + plane.fuel.ToString("0.0") + " dist " + Vector3.Distance(plane.transform.position, plane.hold).ToString("0.0"));
-            FramePlane(root, plane.transform);
+            log.AppendLine("rtb flight " + plane.flight + " fuel " + plane.fuel.ToString("0.0") + " dist " + Vector3.Distance(plane.transform.position, plane.hold).ToString("0.0") + " nose " + plane.nose.ToString("0.0") + " roll " + plane.roll.ToString("0.0"));
+            FramePlane(root, plane.transform, 10f);
             Shot("plane-rtb");
             for (int i = 0; i < 40; i++) plane.Tick(0.15f);
             log.AppendLine("after rtb flight " + plane.flight + " fuel " + plane.fuel.ToString("0.0") + " y " + plane.transform.position.y.ToString("0.00"));
         }
 
-        static void FramePlane(GameRoot root, Transform plane)
+        static void FramePlane(GameRoot root, Transform plane, float dist)
         {
             if (root.cam == null || plane == null) return;
             Camera cam = root.cam.Cam;
             Vector3 pos = plane.position;
-            cam.transform.position = pos + new Vector3(-6.5f, 4.5f, -6.5f);
+            Vector3 offset = new Vector3(-1f, 0.55f, -1f).normalized * dist;
+            cam.transform.position = pos + offset;
             cam.transform.LookAt(pos);
         }
 

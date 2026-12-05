@@ -1,1 +1,1 @@
-Temporary QA frames for Alpha 0.6. Safe to delete this folder after review.
+Temporary QA frames for Alpha 0.7. Safe to delete this folder after review.

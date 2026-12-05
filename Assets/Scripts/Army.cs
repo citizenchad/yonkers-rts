@@ -21,6 +21,8 @@ namespace Yonkers
         public float fuel;
         public float fuelMax;
         public int flight;
+        public float nose;
+        public float roll;
         public ZombieAgent target;
         public Army army;
 
@@ -107,7 +109,11 @@ namespace Yonkers
             if (cooldown > 0f || target == null) return;
             cooldown = interval;
             float mul = FactionCatalog.UsesGunnery(kind) && GameRoot.I != null ? GameRoot.I.damageMul : 1f;
-            if (FactionCatalog.Splashes(kind))
+            if (kind == UnitKind.Gunship)
+            {
+                army.horde.DamageRadius(target.transform.position, 1.15f, damage * mul);
+            }
+            else if (FactionCatalog.Splashes(kind))
             {
                 float radius = kind == UnitKind.Artillery ? 1.4f : 1.7f;
                 army.horde.DamageRadius(target.transform.position, radius, damage * mul);
@@ -117,9 +123,12 @@ namespace Yonkers
             else target.Hit(damage * mul);
             if (GameRoot.I != null && GameRoot.I.fx != null)
             {
-                float muzzleY = flying ? 0.2f : 1.1f;
-                Vector3 muzzle = transform.position + transform.forward * 0.6f + Vector3.up * muzzleY;
+                float muzzleY = flying ? 0.15f : 1.1f;
+                float muzzleReach = kind == UnitKind.Gunship ? 1.7f : (flying ? 0.9f : 0.6f);
+                Vector3 muzzle = transform.position + transform.forward * muzzleReach + Vector3.up * muzzleY;
                 GameRoot.I.fx.Tracer(muzzle, target.transform.position + Vector3.up * 0.8f);
+                if (kind == UnitKind.Gunship)
+                    GameRoot.I.fx.Puff(target.transform.position + Vector3.up * 0.3f, new Color(0.85f, 0.55f, 0.28f, 0.55f));
             }
         }
 
@@ -183,7 +192,9 @@ namespace Yonkers
                 Vector3 pad = hold;
                 pad.y = ground + 0.12f;
                 transform.position = Vector3.MoveTowards(transform.position, pad, speed * dt);
-                transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+                nose = Mathf.MoveTowards(nose, 0f, 90f * dt);
+                roll = Mathf.MoveTowards(roll, 0f, 140f * dt);
+                transform.rotation = Quaternion.Euler(nose, transform.eulerAngles.y, roll);
                 if (fuel >= fuelMax - 0.05f)
                 {
                     fuel = fuelMax;
@@ -224,8 +235,12 @@ namespace Yonkers
             {
                 Vector3 aim = target.transform.position - transform.position;
                 aim.y = 0f;
-                if (aim.magnitude <= range && Vector3.Dot(transform.forward, aim.normalized) > 0.4f) Fire();
-                Vector3 run = target.transform.position + transform.forward * 8f;
+                float aimDist = aim.magnitude;
+                Vector3 approach = aimDist > 0.2f ? aim / aimDist : transform.forward;
+                float align = kind == UnitKind.Gunship ? 0.2f : 0.45f;
+                if (aimDist <= range && Vector3.Dot(transform.forward, approach) > align) Fire();
+                float pass = kind == UnitKind.Gunship ? 6f : 9f;
+                Vector3 run = target.transform.position + approach * pass;
                 Fly(dt, run, cruise);
             }
             else
@@ -249,20 +264,52 @@ namespace Yonkers
             return hold.y;
         }
 
+        float TurnRate()
+        {
+            if (kind == UnitKind.Gunship) return 100f;
+            if (kind == UnitKind.Fighter) return 175f;
+            return 145f;
+        }
+
+        float BankMax()
+        {
+            if (kind == UnitKind.Gunship) return 46f;
+            if (kind == UnitKind.Fighter) return 58f;
+            return 52f;
+        }
+
         void Fly(float dt, Vector3 dest, float altitude)
         {
             Vector3 pos = transform.position;
             Vector3 flat = dest - pos;
             flat.y = 0f;
-            Vector3 prev = transform.forward;
-            prev.y = 0f;
-            Vector3 dir = flat.sqrMagnitude > 0.04f ? flat.normalized : (prev.sqrMagnitude > 0.01f ? prev.normalized : Vector3.forward);
-            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-            float climb = Mathf.Clamp((altitude - pos.y) * 10f, -20f, 24f);
-            float bank = Mathf.Clamp(-Vector3.SignedAngle(prev.sqrMagnitude > 0.01f ? prev : dir, dir, Vector3.up) * 0.45f, -32f, 32f);
-            transform.rotation = Quaternion.Euler(climb, yaw, bank);
-            Vector3 next = pos + new Vector3(dir.x, 0f, dir.z) * (speed * dt);
-            next.y = Mathf.MoveTowards(pos.y, altitude, speed * 0.65f * dt);
+            Vector3 heading = flat.sqrMagnitude > 0.04f ? flat.normalized : transform.forward;
+            heading.y = 0f;
+            if (heading.sqrMagnitude < 0.01f) heading = Vector3.forward;
+            heading.Normalize();
+            float desiredYaw = Mathf.Atan2(heading.x, heading.z) * Mathf.Rad2Deg;
+            float yaw = transform.eulerAngles.y;
+            float yawErr = Mathf.DeltaAngle(yaw, desiredYaw);
+            float turn = TurnRate() * dt;
+            yaw += Mathf.Clamp(yawErr, -turn, turn);
+            float bankTarget = Mathf.Clamp(-yawErr * 1.15f, -BankMax(), BankMax());
+            roll = Mathf.MoveTowards(roll, bankTarget, 160f * dt);
+            float pitchTarget = Mathf.Clamp((altitude - pos.y) * 8f, -18f, 26f);
+            if (flight <= 1 && pos.y < altitude - 0.35f) pitchTarget += 12f;
+            if (flight == 3 && altitude < pos.y - 0.2f) pitchTarget -= 8f;
+            if (flight == 2 && target != null)
+            {
+                Vector3 to = target.transform.position - pos;
+                to.y = 0f;
+                if (to.sqrMagnitude > 0.25f && Vector3.Dot(heading, to.normalized) > 0.25f)
+                    pitchTarget = Mathf.Clamp(pitchTarget - 16f, -26f, 8f);
+            }
+            nose = Mathf.MoveTowards(nose, pitchTarget, 90f * dt);
+            transform.rotation = Quaternion.Euler(nose, yaw, roll);
+            float yawRad = yaw * Mathf.Deg2Rad;
+            Vector3 fwd = new Vector3(Mathf.Sin(yawRad), 0f, Mathf.Cos(yawRad));
+            Vector3 next = pos + fwd * (speed * dt);
+            next.y = Mathf.MoveTowards(pos.y, altitude, speed * 0.72f * dt);
             next.x = Mathf.Clamp(next.x, 1.5f, GameConfig.Width - 1.5f);
             next.z = Mathf.Clamp(next.z, 1.5f, GameConfig.Height - 1.5f);
             transform.position = next;
@@ -427,6 +474,8 @@ namespace Yonkers
                 soldier.fuelMax = FactionCatalog.Fuel(kind);
                 soldier.fuel = soldier.fuelMax;
                 soldier.flight = 1;
+                soldier.nose = 0f;
+                soldier.roll = 0f;
                 go.transform.rotation = Quaternion.LookRotation(Vector3.forward);
             }
             soldier.health = go.AddComponent<Health>();
@@ -440,8 +489,18 @@ namespace Yonkers
             soldier.aidPoint = pos;
             soldier.army = this;
             ProcMesh.Visual(mesh, mat, go.transform, Vector3.zero, 1f);
+            Mesh gear = GearFor(kind);
+            if (gear != null) ProcMesh.Visual(gear, ProcMesh.Metal(), go.transform, Vector3.zero, 1f);
             soldiers.Add(soldier);
             return true;
+        }
+
+        static Mesh GearFor(UnitKind kind)
+        {
+            if (kind == UnitKind.Scout) return ProcMesh.ScoutGearMesh();
+            if (kind == UnitKind.Gunship) return ProcMesh.GunshipGearMesh();
+            if (kind == UnitKind.Fighter) return ProcMesh.FighterGearMesh();
+            return null;
         }
 
         static Mesh MeshFor(UnitKind kind)
