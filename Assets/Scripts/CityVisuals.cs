@@ -67,9 +67,12 @@ namespace Yonkers
             {
                 ScatterTrees(board, preset, root.transform, canopy, trunk);
             }
+            Dress(board, preset, root.transform);
 
-            var zoneMat = new Material(Shader.Find("Legacy Shaders/Transparent/Diffuse"));
-            if (zoneMat.shader == null) zoneMat = ProcMesh.MakeLit(new Color(0.45f, 0.4f, 0.2f, 0.12f), 0f, 0f);
+            Shader zoneShader = Shader.Find("Legacy Shaders/Transparent/Diffuse");
+            Material zoneMat = zoneShader != null
+                ? new Material(zoneShader)
+                : ProcMesh.MakeLit(new Color(0.45f, 0.4f, 0.2f, 0.12f), 0f, 0f);
             zoneMat.color = new Color(0.55f, 0.42f, 0.18f, 0.12f);
             float zw = GameConfig.BuildMaxX - GameConfig.BuildMinX + 1;
             float zd = GameConfig.BuildMaxZ - GameConfig.BuildMinZ + 1;
@@ -117,7 +120,7 @@ namespace Yonkers
                         int cheb = dx > dz ? dx : dz;
                         if (dx <= 1 || dz <= 1 || (cheb >= 7 && cheb <= 11)) continue;
                     }
-                    if (Hash(x, z) % 19 != 0) continue;
+                    if (Hash(x, z) % 9 != 0) continue;
                     Plant(board, parent, canopy, trunk, x, z);
                 }
             }
@@ -128,7 +131,7 @@ namespace Yonkers
             float w = x1 - x0;
             float d = z1 - z0;
             var clumps = new List<ProcMesh.Stamp>();
-            for (int i = 0; i < 28; i++)
+            for (int i = 0; i < 46; i++)
             {
                 float x = x0 + 0.6f + Hash(seed, i) % 1000 / 1000f * (w - 1.2f);
                 float z = z0 + 0.6f + Hash(i, seed) % 1000 / 1000f * (d - 1.2f);
@@ -199,6 +202,9 @@ namespace Yonkers
             var door = ProcMesh.Visual(ProcMesh.CubeMesh(), wood, parent, Vector3.zero, 1f);
             door.transform.position = p + new Vector3(0f, 0.7f, 1.32f);
             door.transform.localScale = new Vector3(1.1f, 1.3f, 0.08f);
+            var loft = ProcMesh.Visual(ProcMesh.CubeMesh(), wood, parent, Vector3.zero, 1f);
+            loft.transform.position = p + new Vector3(0.9f, 1.7f, 1.32f);
+            loft.transform.localScale = new Vector3(0.45f, 0.35f, 0.08f);
         }
 
         static void Silo(GridBoard board, Transform parent, Material mat, int x, int z)
@@ -252,6 +258,58 @@ namespace Yonkers
             light.range = 9f;
             light.intensity = 1.6f;
             light.shadows = LightShadows.None;
+        }
+
+        static void Dress(GridBoard board, MapPreset preset, Transform parent)
+        {
+            var rockMat = ProcMesh.MakeLit(new Color(0.46f, 0.34f, 0.26f), 0.08f, 0.16f);
+            var reedMat = ProcMesh.MakeLit(new Color(0.30f, 0.46f, 0.20f), 0.02f, 0.08f);
+            var rocks = new List<ProcMesh.Stamp>();
+            var reeds = new List<ProcMesh.Stamp>();
+            int cx = GameConfig.CpX + 1;
+            int cz = GameConfig.CpZ + 1;
+            for (int z = 1; z < GameConfig.Height - 1; z++)
+            {
+                for (int x = 1; x < GameConfig.Width - 1; x++)
+                {
+                    if (board.InBuildZone(x, z)) continue;
+                    int h = Hash(x, z);
+                    Vector3 p = board.Center(x, z);
+                    p.y = board.SurfaceY(x, z);
+                    if (board.IsWater(x, z))
+                    {
+                        if (h % 3 != 0) continue;
+                        reeds.Add(new ProcMesh.Stamp
+                        {
+                            pos = p + new Vector3((h % 5) * 0.05f, 0.28f, 0f),
+                            scale = new Vector3(0.05f, 0.55f, 0.05f),
+                            rot = Quaternion.Euler(0f, h % 80, 8f)
+                        });
+                        continue;
+                    }
+                    if (preset == MapPreset.Bottleneck)
+                    {
+                        int dx = x - cx;
+                        int dz = z - cz;
+                        if (dx < 0) dx = -dx;
+                        if (dz < 0) dz = -dz;
+                        if (dx <= 1 || dz <= 1) continue;
+                    }
+                    int height = board.CellHeight(x, z);
+                    bool ridge = height >= 3 && h % 2 == 0;
+                    bool pebble = height <= 2 && h % 23 == 0;
+                    if (!ridge && !pebble) continue;
+                    float s = ridge ? 0.45f + (h % 4) * 0.08f : 0.22f;
+                    rocks.Add(new ProcMesh.Stamp
+                    {
+                        pos = p + Vector3.up * (s * 0.35f),
+                        scale = new Vector3(s, s * 0.55f, s * 0.8f),
+                        rot = Quaternion.Euler(0f, h % 90, 0f)
+                    });
+                }
+            }
+            DropBake(parent, "Rocks", rockMat, rocks);
+            DropBake(parent, "Reeds", reedMat, reeds);
         }
 
         static void DropBake(Transform parent, string name, Material mat, List<ProcMesh.Stamp> stamps)
@@ -321,6 +379,11 @@ namespace Yonkers
             go.transform.SetParent(parent, false);
             go.transform.position = pos;
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var smokeRend = ps.GetComponent<ParticleSystemRenderer>();
+            smokeRend.renderMode = ParticleSystemRenderMode.Mesh;
+            smokeRend.mesh = ProcMesh.CubeMesh();
+            smokeRend.material = ProcMesh.MakeLit(new Color(0.35f, 0.28f, 0.24f), 0f, 0.05f);
             var main = ps.main;
             main.loop = true;
             main.startLifetime = 4.5f;
@@ -346,10 +409,10 @@ namespace Yonkers
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = ArtPalette.Fog;
-            RenderSettings.fogStartDistance = 14f;
-            RenderSettings.fogEndDistance = 58f;
+            RenderSettings.fogStartDistance = 48f;
+            RenderSettings.fogEndDistance = 130f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.28f, 0.20f, 0.22f);
+            RenderSettings.ambientLight = new Color(0.40f, 0.26f, 0.22f);
             if (cam != null)
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
@@ -368,27 +431,25 @@ namespace Yonkers
                 sun.type = LightType.Directional;
             }
             sun.color = ArtPalette.Sun;
-            sun.intensity = 1.25f;
+            sun.intensity = 1.55f;
             sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(12f, -42f, 0f);
+            sun.transform.rotation = Quaternion.Euler(24f, -38f, 0f);
 
             var fillGo = new GameObject("Fill");
             var fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = ArtPalette.Fill;
-            fill.intensity = 0.42f;
+            fill.intensity = 0.55f;
             fill.shadows = LightShadows.None;
-            fill.transform.rotation = Quaternion.Euler(28f, 150f, 0f);
+            fill.transform.rotation = Quaternion.Euler(36f, 148f, 0f);
 
             var bounceGo = new GameObject("Bounce");
             var bounce = bounceGo.AddComponent<Light>();
             bounce.type = LightType.Directional;
-            bounce.color = new Color(0.85f, 0.36f, 0.16f);
-            bounce.intensity = 0.38f;
+            bounce.color = new Color(1f, 0.42f, 0.16f);
+            bounce.intensity = 0.48f;
             bounce.shadows = LightShadows.None;
-            bounce.transform.rotation = Quaternion.Euler(6f, 18f, 0f);
-            QualitySettings.antiAliasing = 0;
-            QualitySettings.pixelLightCount = 8;
+            bounce.transform.rotation = Quaternion.Euler(8f, 20f, 0f);
         }
 
         public static int Hash(int x, int z)

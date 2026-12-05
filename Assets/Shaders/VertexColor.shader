@@ -28,7 +28,8 @@ Shader "Yonkers/VertexColor"
                 float4 pos : SV_POSITION;
                 float4 color : COLOR;
                 float3 worldNormal : TEXCOORD0;
-                UNITY_FOG_COORDS(1)
+                float3 worldPos : TEXCOORD1;
+                UNITY_FOG_COORDS(2)
             };
 
             v2f vert(appdata v)
@@ -36,6 +37,7 @@ Shader "Yonkers/VertexColor"
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.worldNormal = UnityObjectToWorldNormal(v.normal);
+                o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.color = v.color;
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
@@ -45,8 +47,13 @@ Shader "Yonkers/VertexColor"
             {
                 float3 n = normalize(i.worldNormal);
                 float ndl = saturate(dot(n, _WorldSpaceLightPos0.xyz));
-                float3 light = UNITY_LIGHTMODEL_AMBIENT.xyz + _LightColor0.rgb * ndl;
-                float3 albedo = i.color.rgb * light;
+                float wrap = ndl * 0.72 + 0.28;
+                float3 light = UNITY_LIGHTMODEL_AMBIENT.xyz + _LightColor0.rgb * wrap;
+                float speckle = frac(sin(dot(i.worldPos.xz, float2(12.9898, 78.233))) * 43758.5453);
+                float3 albedo = i.color.rgb * (0.9 + speckle * 0.18);
+                float up = saturate(n.y);
+                albedo *= light;
+                albedo += float3(0.16, 0.07, 0.02) * up * i.color.r;
                 fixed4 col = fixed4(albedo, 1);
                 UNITY_APPLY_FOG(i.fogCoord, col);
                 return col;

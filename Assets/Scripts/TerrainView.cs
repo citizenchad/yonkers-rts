@@ -96,11 +96,30 @@ namespace Yonkers
         {
             int i = board.Index(x, z);
             byte surface = board.surface[i];
-            if (surface == GridBoard.SurfaceWater) return new Color(0.12f, 0.46f, 0.5f);
-            if (surface == GridBoard.SurfaceDirt) return new Color(0.58f, 0.38f, 0.18f);
-            if (surface == GridBoard.SurfaceCrop) return new Color(0.78f, 0.66f, 0.18f);
-            float t = board.height[i] / (float)GameConfig.MaxHeight;
-            return Color.Lerp(new Color(0.16f, 0.46f, 0.16f), new Color(0.72f, 0.64f, 0.38f), t);
+            Color color;
+            if (surface == GridBoard.SurfaceWater)
+            {
+                bool shore = NearDry(board, x, z);
+                color = shore ? new Color(0.20f, 0.55f, 0.52f) : new Color(0.08f, 0.32f, 0.40f);
+            }
+            else if (surface == GridBoard.SurfaceDirt)
+                color = ((x + z) & 1) == 0 ? new Color(0.55f, 0.34f, 0.16f) : new Color(0.64f, 0.42f, 0.20f);
+            else if (surface == GridBoard.SurfaceCrop)
+                color = (z & 1) == 0 ? new Color(0.78f, 0.64f, 0.16f) : new Color(0.62f, 0.58f, 0.16f);
+            else
+            {
+                float t = board.height[i] / (float)GameConfig.MaxHeight;
+                color = Color.Lerp(new Color(0.18f, 0.40f, 0.16f), new Color(0.62f, 0.50f, 0.30f), t);
+            }
+            float n = (CityVisuals.Hash(x, z) % 1000) / 1000f;
+            float k = 0.88f + n * 0.24f;
+            return new Color(color.r * k, color.g * k, color.b * k, 1f);
+        }
+
+        static bool NearDry(GridBoard board, int x, int z)
+        {
+            if (!board.IsWater(x - 1, z) || !board.IsWater(x + 1, z) || !board.IsWater(x, z - 1) || !board.IsWater(x, z + 1)) return true;
+            return false;
         }
     }
 }

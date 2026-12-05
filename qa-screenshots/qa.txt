@@ -1,0 +1,16 @@
+farmland verts 8348 y 0.50..1.50
+hills verts 9224 y 0.50..2.00
+swamp verts 7752 y 0.16..0.50
+bottleneck verts 7500 y 0.50..2.00
+reroll seed 917054 verts 7424 y 0.50..2.00
+schedule 18,30,74,120,120
+delay 24,27.5,52
+faction-air built True unit True phase Combat
+faction-balanced built True unit True phase Combat
+faction-ground built True unit True phase Combat
+terraform True height 2 terrain True
+placed phase Combat firstWaveHeld True wall True turret True verts 8492 y 0.50..1.50
+afterStart waiting False wave 0 allSpawned False
+combat zombiesSeen True alive 10 wave 1 waiting True allSpawned False post 1 phase Combat postAlive True nextWave True
+done
+errors 0

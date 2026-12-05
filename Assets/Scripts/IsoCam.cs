@@ -65,8 +65,8 @@ namespace Yonkers
             cam.fieldOfView = 32f;
             cam.nearClipPlane = 0.2f;
             cam.farClipPlane = 140f;
-            RenderSettings.fogStartDistance = distance * 0.45f;
-            RenderSettings.fogEndDistance = distance * 1.45f;
+            RenderSettings.fogStartDistance = distance * 1.05f;
+            RenderSettings.fogEndDistance = distance * 2.8f;
         }
     }
 }

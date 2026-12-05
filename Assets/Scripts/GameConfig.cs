@@ -119,9 +119,29 @@ namespace Yonkers
         public const int SupplyPerRank = 25;
         public const float GunneryPerRank = 0.15f;
 
-        public static readonly int[] WaveCounts = { 18, 34, 54, 82, 120 };
-        public static readonly float[] DelayBefore = { 24f, 28f, 36f, 46f, 58f };
-        public static readonly float[] SpawnWindow = { 7f, 9f, 11f, 13f, 16f };
+        public static int WaveCount(int wave)
+        {
+            if (wave < 0) wave = 0;
+            int count = 18 + wave * 12 + (wave * wave) / 2;
+            if (count > 120) count = 120;
+            return count;
+        }
+
+        public static float WaveDelay(int wave)
+        {
+            if (wave <= 0) return 24f;
+            float delay = 24f + wave * 3.5f;
+            if (delay > 64f) delay = 64f;
+            return delay;
+        }
+
+        public static float WaveWindow(int wave)
+        {
+            if (wave < 0) wave = 0;
+            float window = 7f + wave * 1.15f;
+            if (window > 20f) window = 20f;
+            return window;
+        }
 
         public static int PerkCost(int rank)
         {

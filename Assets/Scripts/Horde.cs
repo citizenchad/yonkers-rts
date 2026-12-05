@@ -54,6 +54,7 @@ namespace Yonkers
                 scale = Random.Range(0.92f, 1.08f);
             }
             if (wave > 2) hp *= 1f + (wave - 2) * 0.08f;
+            if (wave > 3) speed *= Mathf.Min(1.35f, 1f + (wave - 3) * 0.03f);
             transform.localScale = Vector3.one * scale;
             if (filter != null)
             {
@@ -204,32 +205,27 @@ namespace Yonkers
 
         public bool PaysIncome
         {
-            get { return waiting && !allSpawned && (wave > 0 || timer < GameConfig.DelayBefore[0]); }
+            get { return waiting && !allSpawned && (wave > 0 || timer < GameConfig.WaveDelay(0)); }
         }
 
         public int Inbound
         {
             get
             {
-                if (!spawning || wave >= GameConfig.WaveCounts.Length) return 0;
-                return GameConfig.WaveCounts[wave] - spawned;
+                if (!spawning) return 0;
+                return GameConfig.WaveCount(wave) - spawned;
             }
         }
 
         public int DisplayWave
         {
-            get
-            {
-                if (allSpawned) return GameConfig.WaveCounts.Length;
-                return Mathf.Clamp(wave + 1, 1, GameConfig.WaveCounts.Length);
-            }
+            get { return wave + 1; }
         }
 
         public int WavesStarted
         {
             get
             {
-                if (allSpawned) return GameConfig.WaveCounts.Length;
                 if (spawning) return wave + 1;
                 return wave;
             }
@@ -239,14 +235,14 @@ namespace Yonkers
         {
             get
             {
-                if (!waiting || wave >= GameConfig.DelayBefore.Length) return 0f;
-                return Mathf.Max(0f, GameConfig.DelayBefore[wave] - timer);
+                if (!waiting || wave <= 0) return 0f;
+                return Mathf.Max(0f, GameConfig.WaveDelay(wave) - timer);
             }
         }
 
         public void CallNext()
         {
-            if (!waiting || allSpawned || wave >= GameConfig.WaveCounts.Length) return;
+            if (!waiting || allSpawned) return;
             waiting = false;
             spawning = true;
             spawned = 0;
@@ -338,7 +334,7 @@ namespace Yonkers
             if (waiting)
             {
                 timer += dt;
-                if (wave > 0 && wave < GameConfig.DelayBefore.Length && timer >= GameConfig.DelayBefore[wave])
+                if (wave > 0 && timer >= GameConfig.WaveDelay(wave))
                 {
                     waiting = false;
                     spawning = true;
@@ -347,10 +343,10 @@ namespace Yonkers
                     if (GameRoot.I.hud != null) GameRoot.I.hud.Banner("WAVE " + (wave + 1).ToString("00"));
                 }
             }
-            else if (spawning && wave < GameConfig.WaveCounts.Length)
+            else if (spawning)
             {
-                int count = GameConfig.WaveCounts[wave];
-                float interval = GameConfig.SpawnWindow[wave] / count;
+                int count = GameConfig.WaveCount(wave);
+                float interval = GameConfig.WaveWindow(wave) / count;
                 spawnAcc += dt;
                 while (spawned < count && spawnAcc >= interval)
                 {
@@ -362,12 +358,8 @@ namespace Yonkers
                 {
                     spawning = false;
                     wave++;
-                    if (wave >= GameConfig.WaveCounts.Length) allSpawned = true;
-                    else
-                    {
-                        waiting = true;
-                        timer = 0f;
-                    }
+                    waiting = true;
+                    timer = 0f;
                 }
             }
 
@@ -401,7 +393,6 @@ namespace Yonkers
                 }
                 Return(z);
             }
-            if (allSpawned && active.Count == 0) GameRoot.I.EndRun(true);
         }
 
         void SpawnOne(int waveIndex)
@@ -423,8 +414,8 @@ namespace Yonkers
             pos.z += Random.Range(-0.2f, 0.2f);
             ZombieKind kind = ZombieKind.Walker;
             float roll = Random.value;
-            float brute = waveIndex >= 2 ? 0.1f : 0f;
-            float runner = waveIndex >= 1 ? 0.18f : 0.08f;
+            float brute = Mathf.Clamp(waveIndex * 0.04f, 0f, 0.3f);
+            float runner = Mathf.Clamp(0.08f + waveIndex * 0.03f, 0f, 0.42f);
             if (roll < brute) kind = ZombieKind.Brute;
             else if (roll < brute + runner) kind = ZombieKind.Runner;
             ZombieAgent agent = pool.Count > 0 ? pool[pool.Count - 1] : NewAgent();

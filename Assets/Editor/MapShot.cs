@@ -77,32 +77,25 @@ namespace Yonkers.EditorTools
             }
             if (stage == 5)
             {
-                root.meta.faction = 2;
-                bool airPort = root.defenses.CanPlaceProducer(ProducerKind.Airport, 12, 16);
-                bool airBarracks = root.defenses.CanPlaceProducer(ProducerKind.Barracks, 12, 16);
-                root.meta.faction = 1;
-                bool midBarracks = root.defenses.CanPlaceProducer(ProducerKind.Barracks, 12, 16);
-                bool midAir = root.defenses.CanPlaceProducer(ProducerKind.Airport, 12, 16);
-                bool midPlant = root.defenses.CanPlaceProducer(ProducerKind.Plant, 12, 16);
-                root.meta.faction = 0;
-                bool groundPlant = root.defenses.CanPlaceProducer(ProducerKind.Plant, 12, 16);
-                bool groundAir = root.defenses.CanPlaceProducer(ProducerKind.Airport, 12, 16);
-                log.AppendLine("air airport " + airPort + " barracks " + airBarracks);
-                log.AppendLine("balanced barracks " + midBarracks + " airfield " + midAir + " plant " + midPlant);
-                log.AppendLine("ground plant " + groundPlant + " airport " + groundAir);
                 root.RerollMap();
                 log.AppendLine("reroll seed " + root.pendingSeed + " " + MeshLine());
-                int x = 12;
-                int z = 18;
-                if (!MapGenerator.CanHost(root.board, x, z)) { x = 18; z = 22; }
-                root.CommitBase(x, z);
-                bool terrain = GameObject.Find("Terrain") != null;
+                Shot("placement");
+                log.AppendLine("schedule " + GameConfig.WaveCount(0) + "," + GameConfig.WaveCount(1) + "," + GameConfig.WaveCount(4) + "," + GameConfig.WaveCount(8) + "," + GameConfig.WaveCount(20));
+                log.AppendLine("delay " + GameConfig.WaveDelay(0) + "," + GameConfig.WaveDelay(1) + "," + GameConfig.WaveDelay(8));
+                ShowFaction(root, 2, "faction-air", ProducerKind.Airport, UnitKind.Scout);
+                ShowFaction(root, 1, "faction-balanced", ProducerKind.Barracks, UnitKind.Rifle);
+                ShowFaction(root, 0, "faction-ground", ProducerKind.Plant, UnitKind.Tank);
+                bool raised = root.board.Raise(15, 20);
+                if (root.terrain != null) root.terrain.Rebuild(root.board);
+                root.RefreshFlow();
+                log.AppendLine("terraform " + raised + " height " + root.board.CellHeight(15, 20) + " terrain " + (GameObject.Find("Terrain") != null));
                 bool waiting = root.horde != null && root.horde.IsWaiting && root.horde.wave == 0;
-                bool wall = root.defenses.PlaceWall(13, 19, false);
-                log.AppendLine("placed phase " + root.phase + " terrain " + terrain + " firstWaveHeld " + waiting + " wall " + wall + " " + MeshLine());
+                bool wall = root.defenses.PlaceWall(20, 23, false);
+                bool gun = root.defenses.PlaceTurret(21, 24);
+                log.AppendLine("placed phase " + root.phase + " firstWaveHeld " + waiting + " wall " + wall + " turret " + gun + " " + MeshLine());
                 Shot("placed");
                 if (root.horde != null) root.horde.CallNext();
-                log.AppendLine("afterStart waiting " + root.horde.IsWaiting + " wave " + root.horde.wave);
+                log.AppendLine("afterStart waiting " + root.horde.IsWaiting + " wave " + root.horde.wave + " allSpawned " + root.horde.allSpawned);
                 stage = 6;
                 frame = 0;
                 Flush();
@@ -110,11 +103,18 @@ namespace Yonkers.EditorTools
             }
             if (stage == 6)
             {
+                Time.timeScale = 12f;
                 if (root.horde != null && root.horde.Alive > 0) sawZombies = true;
+                bool nextWave = root.horde != null && root.horde.wave >= 1 && root.horde.IsWaiting && !root.horde.allSpawned;
                 bool postAlive = root.defenses != null && root.defenses.command != null && root.defenses.CpFraction > 0f;
-                if ((sawZombies && frame > 400) || frame > 2500)
+                if ((sawZombies && nextWave) || (sawZombies && frame > 900) || frame > 3200)
                 {
-                    log.AppendLine("combat zombiesSeen " + sawZombies + " alive " + (root.horde != null ? root.horde.Alive : -1) + " wave " + (root.horde != null ? root.horde.wave : -1) + " post " + (root.defenses != null ? root.defenses.CpFraction : 0f) + " phase " + root.phase + " postAlive " + postAlive);
+                    log.AppendLine("combat zombiesSeen " + sawZombies + " alive " + (root.horde != null ? root.horde.Alive : -1) + " wave " + (root.horde != null ? root.horde.wave : -1) + " waiting " + (root.horde != null && root.horde.IsWaiting) + " allSpawned " + (root.horde != null && root.horde.allSpawned) + " post " + (root.defenses != null ? root.defenses.CpFraction : 0f) + " phase " + root.phase + " postAlive " + postAlive + " nextWave " + nextWave);
+                    if (root.cam != null)
+                    {
+                        root.cam.distance = 40f;
+                        root.cam.Snap(root.cam.focus);
+                    }
                     Shot("combat");
                     Finish("done");
                 }
@@ -138,19 +138,45 @@ namespace Yonkers.EditorTools
             return "verts " + verts.Length + " y " + minY.ToString("0.00") + ".." + maxY.ToString("0.00");
         }
 
+        static void ShowFaction(GameRoot root, int faction, string shot, ProducerKind pad, UnitKind unit)
+        {
+            root.phase = RunPhase.Menu;
+            root.meta.data.profile = 1;
+            root.meta.faction = faction;
+            root.BeginPlacement(0);
+            int x = 18;
+            int z = 22;
+            if (!MapGenerator.CanHost(root.board, x, z)) { x = 16; z = 20; }
+            root.CommitBase(x, z);
+            bool built = root.defenses.PlaceProducer(pad, 13, 18);
+            bool unitOk = root.army.Deploy(unit, 16, 20);
+            if (root.cam != null)
+            {
+                root.cam.distance = 34f;
+                root.cam.Snap(new Vector3(GameConfig.CpX + 1f, 0f, GameConfig.CpZ + 1f));
+            }
+            log.AppendLine(shot + " built " + built + " unit " + unitOk + " phase " + root.phase);
+            Shot(shot);
+        }
+
+        static string OutDir()
+        {
+            return Path.Combine(Directory.GetCurrentDirectory(), "qa-screenshots");
+        }
+
         static void Shot(string name)
         {
             Camera cam = Camera.main;
             if (cam == null) { log.AppendLine(name + " no camera"); return; }
-            string dir = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "qa");
+            string dir = OutDir();
             Directory.CreateDirectory(dir);
-            var rt = new RenderTexture(960, 540, 24);
+            var rt = new RenderTexture(1280, 720, 24);
             var prev = cam.targetTexture;
             cam.targetTexture = rt;
             cam.Render();
             RenderTexture.active = rt;
-            var tex = new Texture2D(960, 540, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0f, 0f, 960f, 540f), 0, 0);
+            var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0f, 0f, 1280f, 720f), 0, 0);
             tex.Apply();
             File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
             cam.targetTexture = prev;
@@ -161,7 +187,7 @@ namespace Yonkers.EditorTools
 
         static void Flush()
         {
-            string dir = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "qa");
+            string dir = OutDir();
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "qa.txt"), log.ToString());
         }

@@ -29,9 +29,7 @@ namespace Yonkers
             tracerLife = new float[tracers.Length];
             for (int i = 0; i < puffs.Length; i++) puffs[i] = MakeBurst(8, 0.45f, 1.6f, 0.22f);
             for (int i = 0; i < booms.Length; i++) booms[i] = MakeBurst(18, 0.7f, 3.2f, 0.55f);
-            var mat = new Material(Shader.Find("Sprites/Default"));
-            if (mat.shader == null) mat = new Material(ProcMesh.LitShader());
-            mat.color = ArtPalette.Tracer;
+            var mat = FxMat(ArtPalette.Tracer);
             for (int i = 0; i < tracers.Length; i++)
             {
                 var go = new GameObject("Tracer");
@@ -59,9 +57,7 @@ namespace Yonkers
 
             marks = new Transform[12];
             markLife = new float[marks.Length];
-            var markMat = new Material(Shader.Find("Sprites/Default"));
-            if (markMat.shader == null) markMat = new Material(ProcMesh.LitShader());
-            markMat.color = new Color(0.18f, 0.12f, 0.08f, 0.7f);
+            var markMat = FxMat(new Color(0.18f, 0.12f, 0.08f, 1f));
             for (int i = 0; i < marks.Length; i++)
             {
                 var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -228,11 +224,20 @@ namespace Yonkers
                 new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) }
             );
             color.color = gradient;
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = ProcMesh.CubeMesh();
+            renderer.material = ProcMesh.MakeLit(new Color(1f, 0.55f, 0.22f), 0f, 0.2f);
             var sizeOver = ps.sizeOverLifetime;
             sizeOver.enabled = true;
             sizeOver.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.35f, 1f, 1.5f));
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             return ps;
+        }
+
+        static Material FxMat(Color color)
+        {
+            return ProcMesh.MakeLit(color, 0.05f, 0.2f);
         }
 
         static AudioClip Noise(float seconds, float decay)

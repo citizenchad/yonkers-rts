@@ -56,7 +56,7 @@ namespace Yonkers
             Horde horde = root.horde;
             Rect top = R(12, 10, 360, 78);
             Panel(top);
-            Label(new Rect(top.x + 12f * scale, top.y + 6f * scale, top.width - 120f * scale, 22f * scale), "YONKERS  WAVE " + horde.DisplayWave + " / 5", text);
+            Label(new Rect(top.x + 12f * scale, top.y + 6f * scale, top.width - 120f * scale, 22f * scale), "YONKERS  WAVE " + horde.DisplayWave, text);
             if (root.meta != null && root.meta.HasProfile)
             {
                 Color prev = small.normal.textColor;

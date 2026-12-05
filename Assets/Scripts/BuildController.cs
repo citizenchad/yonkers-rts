@@ -30,7 +30,7 @@ namespace Yonkers
             ring.loop = true;
             ring.startWidth = 0.05f;
             ring.endWidth = 0.05f;
-            ring.material = new Material(Shader.Find("Sprites/Default"));
+            ring.material = ProcMesh.MakeLit(ArtPalette.Hud, 0f, 0.2f);
             ring.startColor = ArtPalette.Hud;
             ring.endColor = ArtPalette.Hud;
             ring.enabled = false;
