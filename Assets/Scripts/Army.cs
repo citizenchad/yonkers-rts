@@ -194,6 +194,7 @@ namespace Yonkers
                 if (kind == UnitKind.Gunship)
                     GameRoot.I.fx.Puff(target.transform.position + Vector3.up * 0.3f, new Color(0.85f, 0.55f, 0.28f, 0.55f));
             }
+            CityVisuals.TryScorch(target.transform.position, kind);
         }
 
         Vector3 ClampLeash(Vector3 dest)

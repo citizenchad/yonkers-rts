@@ -383,6 +383,7 @@ namespace Yonkers
             {
                 GameRoot.I.horde.DamageRadius(target.transform.position, 1.15f, hit);
                 if (GameRoot.I.fx != null) GameRoot.I.fx.Boom(target.transform.position);
+                CityVisuals.TryScorch(target.transform.position, true);
             }
             else target.Hit(hit);
             if (GameRoot.I.fx != null)

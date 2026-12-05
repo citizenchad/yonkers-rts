@@ -2,6 +2,27 @@
 
 After every significant pass, add a new entry at the top of this file and overwrite `STATUS.md`. Keep the older entries. Do not put machine paths, credentials, or local save files in either file.
 
+## Alpha 1.1
+
+**Version:** Alpha 1.1, shown on the splash and the main menu.
+
+**What changed:** Gunships, artillery, mortars, bombers, and cannons can set trees on fire. A rifle cannot. Fire damages the tree and then deletes it, and that cell is no longer blocked. Fire can hop to a nearby tree, but only inside about 10 meters of the spark, only a couple of hops, and only while fewer than 12 trees are burning. Each fire is a tall emissive column, a point light, and a gray smoke cube.
+
+**Known issues:**
+
+- The flames are blocky columns, in keeping with the rest of the art. Smoke is one gray cube and is easy to lose against the dusk sky.
+- The test clearing was eight trees. `qa-screenshots/fire-cleared.png` shows scorch marks and a small gap, with the surrounding trees still standing.
+- Some trees still draw on top of black, unexplored ground. `qa-screenshots/combat.png` shows that leak.
+- Planes are still low-poly. One strafe in this run nosed down to -16. Another stayed near level.
+- The automated run did not click a mine, a ditch, a research, or a skill-tree rank.
+- Wall drag is still a straight row or column. Later waves still cap at 120 bodies. Path searches are still limited to six a frame.
+
+**QA:** Play-mode run, log in `qa-screenshots/qa.txt`. Console: errors 0.
+
+- Farmland had 182 trees. A rifle lit 0. A gunship lit 2. A moment later 4 were burning and 2 had caught from a neighbor. The cluster then died out at 8 trees. Peak was 8, under the cap of 12. None were still burning. The stump cell was open. A tree farther from the spark did not catch.
+- `qa-screenshots/fire-start.png` and `qa-screenshots/fire-spread.png` show the yellow columns on the canopies. `qa-screenshots/fire-cleared.png` shows those columns gone and dark scorch squares left behind.
+- The rest of the run still held. The post was at 28,34. Supplies were 220 after the wall line and a turret. A rifle followed a path and moved 1.8. Fog revealed 658 cells. The scout refueled and launched again. All three factions built. The first wave waited, and the post was alive when the next countdown started.
+
 ## Alpha 1.0
 
 **Version:** Alpha 1.0, shown on the splash and the main menu.

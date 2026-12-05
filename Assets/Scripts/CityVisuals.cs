@@ -5,6 +5,14 @@ namespace Yonkers
 {
     public class CityVisuals : MonoBehaviour
     {
+        readonly System.Collections.Generic.List<Burnable> trees = new System.Collections.Generic.List<Burnable>();
+        public int deadTrees;
+        public int spreadCount;
+        public int litByWeapon;
+        const int MaxBurning = 12;
+        const float SpreadReach = 9f;
+        const float BurnRadius = 10f;
+
         static readonly int[] Trees =
         {
             3, 8, 7, 5, 5, 12, 8, 32, 4, 37, 9, 40,
@@ -19,6 +27,10 @@ namespace Yonkers
 
         public void Build(GridBoard board, MapPreset preset)
         {
+            trees.Clear();
+            deadTrees = 0;
+            spreadCount = 0;
+            litByWeapon = 0;
             Transform old = transform.Find("Farm");
             if (old != null) Destroy(old.gameObject);
 
@@ -89,6 +101,164 @@ namespace Yonkers
             }
         }
 
+        public static bool StartsFire(UnitKind kind)
+        {
+            return kind == UnitKind.Gunship || kind == UnitKind.Artillery || kind == UnitKind.Bomber || kind == UnitKind.Mortar;
+        }
+
+        public static void TryScorch(Vector3 pos, UnitKind kind)
+        {
+            if (!StartsFire(kind) || GameRoot.I == null || GameRoot.I.city == null) return;
+            GameRoot.I.city.Ignite(pos, 3f);
+        }
+
+        public static void TryScorch(Vector3 pos, bool hot)
+        {
+            if (!hot || GameRoot.I == null || GameRoot.I.city == null) return;
+            GameRoot.I.city.Ignite(pos, 3f);
+        }
+
+        public int TreeCount()
+        {
+            int n = 0;
+            for (int i = 0; i < trees.Count; i++)
+                if (trees[i] != null && !trees[i].dead) n++;
+            return n;
+        }
+
+        public int BurningCount()
+        {
+            int n = 0;
+            for (int i = 0; i < trees.Count; i++)
+                if (trees[i] != null && trees[i].burning && !trees[i].dead) n++;
+            return n;
+        }
+
+        public Burnable NearestTree(Vector3 pos)
+        {
+            Burnable best = null;
+            float bestD = 99999f;
+            for (int i = 0; i < trees.Count; i++)
+            {
+                Burnable tree = trees[i];
+                if (tree == null || tree.dead) continue;
+                float dx = tree.transform.position.x - pos.x;
+                float dz = tree.transform.position.z - pos.z;
+                float d = dx * dx + dz * dz;
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = tree;
+                }
+            }
+            return best;
+        }
+
+        public int Ignite(Vector3 pos, float radius)
+        {
+            float r2 = radius * radius;
+            int lit = 0;
+            for (int n = 0; n < 2; n++)
+            {
+                Burnable pick = null;
+                float best = r2;
+                for (int i = 0; i < trees.Count; i++)
+                {
+                    Burnable tree = trees[i];
+                    if (tree == null || tree.dead || tree.burning) continue;
+                    float dx = tree.transform.position.x - pos.x;
+                    float dz = tree.transform.position.z - pos.z;
+                    float d = dx * dx + dz * dz;
+                    if (d <= best)
+                    {
+                        best = d;
+                        pick = tree;
+                    }
+                }
+                if (pick == null || BurningCount() >= MaxBurning) break;
+                pick.Ignite(2, pos);
+                lit++;
+                litByWeapon++;
+            }
+            return lit;
+        }
+
+        void Update()
+        {
+            if (GameRoot.I == null || GameRoot.I.phase != RunPhase.Combat) return;
+            TickFires(Time.deltaTime);
+        }
+
+        public void TickFires(float dt)
+        {
+            if (dt <= 0f) return;
+            bool opened = false;
+            for (int i = 0; i < trees.Count; i++)
+            {
+                Burnable tree = trees[i];
+                if (tree == null || !tree.burning || tree.dead) continue;
+                tree.hp -= 18f * dt;
+                tree.Tick(dt);
+                tree.spreadIn -= dt;
+                if (tree.spreadIn <= 0f && tree.hops > 0)
+                {
+                    tree.spreadIn = 1.05f;
+                    tree.hops--;
+                    if (SpreadFrom(tree)) spreadCount++;
+                }
+                if (tree.hp > 0f) continue;
+                tree.dead = true;
+                tree.burning = false;
+                tree.Hide();
+                opened = ClearStump(tree) || opened;
+                deadTrees++;
+                if (GameRoot.I != null && GameRoot.I.fx != null)
+                {
+                    GameRoot.I.fx.Scorch(tree.transform.position);
+                    GameRoot.I.fx.Puff(tree.transform.position + Vector3.up, new Color(0.2f, 0.16f, 0.12f, 0.8f));
+                }
+                Destroy(tree.gameObject);
+            }
+            if (opened && GameRoot.I != null) GameRoot.I.RefreshFlow();
+        }
+
+        bool SpreadFrom(Burnable from)
+        {
+            if (from == null || BurningCount() >= MaxBurning) return false;
+            Burnable pick = null;
+            float best = SpreadReach * SpreadReach;
+            Vector3 origin = from.origin;
+            for (int i = 0; i < trees.Count; i++)
+            {
+                Burnable tree = trees[i];
+                if (tree == null || tree == from || tree.dead || tree.burning) continue;
+                float dx = tree.transform.position.x - from.transform.position.x;
+                float dz = tree.transform.position.z - from.transform.position.z;
+                float d = dx * dx + dz * dz;
+                if (d > best) continue;
+                float ox = tree.transform.position.x - origin.x;
+                float oz = tree.transform.position.z - origin.z;
+                if (ox * ox + oz * oz > BurnRadius * BurnRadius) continue;
+                best = d;
+                pick = tree;
+            }
+            if (pick == null) return false;
+            pick.Ignite(from.hops, origin);
+            return true;
+        }
+
+        bool ClearStump(Burnable tree)
+        {
+            if (GameRoot.I == null || GameRoot.I.board == null) return false;
+            GridBoard board = GameRoot.I.board;
+            if (!board.InBounds(tree.cellX, tree.cellZ)) return false;
+            int i = board.Index(tree.cellX, tree.cellZ);
+            bool was = board.staticBlocked[i];
+            board.staticBlocked[i] = false;
+            board.blocked[i] = false;
+            return was;
+        }
+
         public static bool KeepClear(int x, int z)
         {
             if (MapGenerator.InYard(x, z)) return true;
@@ -110,6 +280,12 @@ namespace Yonkers
             {
                 Renderer rend = renders[i];
                 if (rend == null) continue;
+                Burnable burn = rend.GetComponentInParent<Burnable>();
+                if (burn != null && burn.burning)
+                {
+                    if (!rend.enabled) rend.enabled = true;
+                    continue;
+                }
                 int x, z;
                 if (GameRoot.I == null || GameRoot.I.board == null || !GameRoot.I.board.WorldToCell(rend.transform.position, out x, out z))
                     continue;
@@ -135,6 +311,10 @@ namespace Yonkers
             t.transform.localScale = Vector3.one * (0.85f + (Hash(x, z) % 5) * 0.08f);
             var bark = ProcMesh.Visual(ProcMesh.CubeMesh(), trunk, t.transform, new Vector3(0f, 0.7f, 0f), 1f);
             bark.transform.localScale = new Vector3(0.22f, 1.4f, 0.22f);
+            var burn = t.AddComponent<Burnable>();
+            burn.Setup(x, z);
+            CityVisuals host = parent.GetComponentInParent<CityVisuals>();
+            if (host != null) host.trees.Add(burn);
         }
 
         static void ScatterTrees(GridBoard board, MapPreset preset, Transform parent, Material canopy, Material trunk)

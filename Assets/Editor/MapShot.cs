@@ -130,6 +130,7 @@ namespace Yonkers.EditorTools
                 }
                 log.AppendLine("placed phase " + root.phase + " firstWaveHeld " + waiting + " wall " + wall + " turret " + gun + " anchor " + GameConfig.CpX + "," + GameConfig.CpZ + " supplies " + Mathf.FloorToInt(root.supplies) + " path " + ordered + " moved " + moved.ToString("0.0") + " fog " + seen + " " + MeshLine());
                 Shot("placed");
+                CaptureFire(root);
                 if (root.horde != null) root.horde.CallNext();
                 log.AppendLine("afterStart waiting " + root.horde.IsWaiting + " wave " + root.horde.wave + " allSpawned " + root.horde.allSpawned);
                 stage = 6;
@@ -160,6 +161,93 @@ namespace Yonkers.EditorTools
                     Finish("done");
                 }
             }
+        }
+
+        static void CaptureFire(GameRoot root)
+        {
+            if (root.city == null || root.board == null)
+            {
+                log.AppendLine("fire missing");
+                return;
+            }
+            var terrain = GameObject.Find("Terrain");
+            if (terrain != null)
+            {
+                var rend = terrain.GetComponent<Renderer>();
+                if (rend != null && rend.sharedMaterial != null && rend.sharedMaterial.HasProperty("_FogOn"))
+                    rend.sharedMaterial.SetFloat("_FogOn", 0f);
+            }
+            Burnable tree = root.city.NearestTree(new Vector3(8f, 0f, 40f));
+            if (tree == null)
+            {
+                log.AppendLine("fire no-tree trees " + root.city.TreeCount());
+                return;
+            }
+            int cx = tree.cellX;
+            int cz = tree.cellZ;
+            Vector3 spark = tree.transform.position;
+            int trees = root.city.TreeCount();
+            CityVisuals.TryScorch(spark, UnitKind.Rifle);
+            int rifle = root.city.BurningCount();
+            CityVisuals.TryScorch(spark, UnitKind.Gunship);
+            int started = root.city.BurningCount();
+            ShowNear(root.city, spark, 16f);
+            FrameFire(spark);
+            Shot("fire-start");
+            for (int i = 0; i < 14; i++) root.city.TickFires(0.1f);
+            int mid = root.city.BurningCount();
+            int spreadMid = root.city.spreadCount;
+            ShowNear(root.city, spark, 16f);
+            FrameFire(spark);
+            Shot("fire-spread");
+            int peak = started;
+            int guard = 0;
+            while (root.city.BurningCount() > 0 && guard < 120)
+            {
+                root.city.TickFires(0.2f);
+                int now = root.city.BurningCount();
+                if (now > peak) peak = now;
+                guard++;
+            }
+            bool open = root.board.InBounds(cx, cz) && !root.board.staticBlocked[root.board.Index(cx, cz)];
+            bool farSafe = true;
+            Burnable far = root.city.NearestTree(spark + new Vector3(22f, 0f, 0f));
+            if (far != null)
+            {
+                float dx = far.transform.position.x - spark.x;
+                float dz = far.transform.position.z - spark.z;
+                if (dx * dx + dz * dz > 14f * 14f && (far.burning || far.dead)) farSafe = false;
+            }
+            ShowNear(root.city, spark, 16f);
+            FrameFire(spark);
+            Shot("fire-cleared");
+            log.AppendLine("fire trees " + trees + " rifle " + rifle + " gunship " + started + " mid " + mid + " spread " + spreadMid + " dead " + root.city.deadTrees + " still " + root.city.BurningCount() + " open " + open + " farSafe " + farSafe + " peak " + peak);
+        }
+
+        static void ShowNear(CityVisuals city, Vector3 spark, float radius)
+        {
+            if (city == null) return;
+            float r2 = radius * radius;
+            var burns = city.GetComponentsInChildren<Burnable>(true);
+            for (int i = 0; i < burns.Length; i++)
+            {
+                if (burns[i] == null || burns[i].dead) continue;
+                float dx = burns[i].transform.position.x - spark.x;
+                float dz = burns[i].transform.position.z - spark.z;
+                if (dx * dx + dz * dz > r2) continue;
+                var rends = burns[i].GetComponentsInChildren<Renderer>(true);
+                for (int r = 0; r < rends.Length; r++)
+                    if (rends[r] != null) rends[r].enabled = true;
+            }
+        }
+
+        static void FrameFire(Vector3 spark)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            Vector3 look = spark + Vector3.up * 1.3f;
+            cam.transform.position = look + new Vector3(-5.2f, 3.4f, -4.4f);
+            cam.transform.LookAt(look);
         }
 
         static void CaptureStrafe(GameRoot root)
