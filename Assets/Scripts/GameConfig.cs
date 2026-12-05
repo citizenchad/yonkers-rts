@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Yonkers
 {
     public enum UnitKind
@@ -8,7 +10,10 @@ namespace Yonkers
         Scout = 3,
         Gunship = 4,
         Fighter = 5,
-        Artillery = 6
+        Artillery = 6,
+        Engineer = 7,
+        Mortar = 8,
+        Bomber = 9
     }
 
     public enum ProducerKind
@@ -41,7 +46,18 @@ namespace Yonkers
         Upgrade = 10,
         Airport = 11,
         Barracks = 12,
-        Plant = 13
+        Plant = 13,
+        Mine = 14,
+        Slow = 15,
+        Clear = 16,
+        Ditch = 17
+    }
+
+    public enum Stance
+    {
+        Hold = 0,
+        Chase = 1,
+        AttackMove = 2
     }
 
     public enum RunPhase
@@ -75,22 +91,47 @@ namespace Yonkers
         public const float HeightStep = 0.5f;
         public const int MaxHeight = 5;
 
-        public const int BuildMinX = 20;
-        public const int BuildMaxX = 33;
-        public const int BuildMinZ = 26;
-        public const int BuildMaxZ = 39;
+        // Scenic center of a generated map. The player's post is not tied to it.
+        public const int WorldX = 26;
+        public const int WorldZ = 32;
+        public const int WorldMinX = 20;
+        public const int WorldMaxX = 33;
+        public const int WorldMinZ = 26;
+        public const int WorldMaxZ = 39;
 
-        public const int CpX = 26;
-        public const int CpZ = 32;
+        public static int BuildMinX = 20;
+        public static int BuildMaxX = 33;
+        public static int BuildMinZ = 26;
+        public static int BuildMaxZ = 39;
+
+        public static int CpX = 26;
+        public static int CpZ = 32;
         public const int CpW = 2;
         public const int CpH = 2;
+        public static bool HasBase;
 
-        public const int YardMinX = 21;
-        public const int YardMaxX = 32;
-        public const int YardMinZ = 27;
-        public const int YardMaxZ = 38;
+        public static int YardMinX = 21;
+        public static int YardMaxX = 32;
+        public static int YardMinZ = 27;
+        public static int YardMaxZ = 38;
 
-        public const float StartSupplies = 80f;
+        public const float StartSupplies = 280f;
+
+        public static void PlaceAnchor(int x, int z)
+        {
+            CpX = x;
+            CpZ = z;
+            HasBase = true;
+            int pad = 9;
+            BuildMinX = Mathf.Max(2, x - pad);
+            BuildMaxX = Mathf.Min(Width - 3, x + CpW - 1 + pad);
+            BuildMinZ = Mathf.Max(2, z - pad);
+            BuildMaxZ = Mathf.Min(Height - 3, z + CpH - 1 + pad);
+            YardMinX = BuildMinX + 1;
+            YardMaxX = BuildMaxX - 1;
+            YardMinZ = BuildMinZ + 1;
+            YardMaxZ = BuildMaxZ - 1;
+        }
         public const float WaitIncome = 1.6f;
         public const int KillSupply = 1;
 

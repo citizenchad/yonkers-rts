@@ -105,7 +105,30 @@ namespace Yonkers.EditorTools
                 bool wall = root.defenses.At(wx, wz + 1) is Wall;
                 bool gun = root.defenses.PlaceTurret(wx + 2, wz + 2);
                 bool waiting = root.horde != null && root.horde.IsWaiting && root.horde.wave == 0;
-                log.AppendLine("placed phase " + root.phase + " firstWaveHeld " + waiting + " wall " + wall + " turret " + gun + " " + MeshLine());
+                bool ordered = false;
+                float moved = 0f;
+                bool rifle = root.army.Deploy(UnitKind.Rifle, wx + 4, wz + 1);
+                Soldier mover = root.army.First(UnitKind.Rifle);
+                if (rifle && mover != null)
+                {
+                    float x0 = mover.transform.position.x;
+                    root.army.Select(mover, false);
+                    root.army.OrderSelected(wx + 7, wz + 1);
+                    root.army.FlushPaths();
+                    ordered = mover.pathCount > 1;
+                    for (int i = 0; i < 24; i++) mover.Tick(0.12f);
+                    moved = mover.transform.position.x - x0;
+                }
+                int seen = 0;
+                if (root.fog != null)
+                {
+                    root.fog.Reset();
+                    root.fog.BeginFrame();
+                    root.defenses.Reveal(root.fog);
+                    if (root.army != null) root.army.Reveal(root.fog);
+                    seen = root.fog.VisibleCount();
+                }
+                log.AppendLine("placed phase " + root.phase + " firstWaveHeld " + waiting + " wall " + wall + " turret " + gun + " anchor " + GameConfig.CpX + "," + GameConfig.CpZ + " supplies " + Mathf.FloorToInt(root.supplies) + " path " + ordered + " moved " + moved.ToString("0.0") + " fog " + seen + " " + MeshLine());
                 Shot("placed");
                 if (root.horde != null) root.horde.CallNext();
                 log.AppendLine("afterStart waiting " + root.horde.IsWaiting + " wave " + root.horde.wave + " allSpawned " + root.horde.allSpawned);

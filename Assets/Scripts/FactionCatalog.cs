@@ -73,9 +73,13 @@ namespace Yonkers
 
         public static float WallHp(int index)
         {
-            if (Role(index) == FactionRole.Air) return 150f;
-            if (Role(index) == FactionRole.Balanced) return 280f;
-            return 440f;
+            float hp = 440f;
+            if (Role(index) == FactionRole.Air) hp = 150f;
+            else if (Role(index) == FactionRole.Balanced) hp = 280f;
+            if (GameRoot.I != null && GameRoot.I.meta != null)
+                hp *= 1f + GameRoot.I.meta.engRank * 0.12f;
+            if (GameRoot.I != null && (GameRoot.I.tech & 1) != 0) hp *= 1.15f;
+            return hp;
         }
 
         public static int MaxWallTier(int index)
@@ -172,27 +176,32 @@ namespace Yonkers
 
         public static bool Flies(UnitKind kind)
         {
-            return kind == UnitKind.Scout || kind == UnitKind.Gunship || kind == UnitKind.Fighter;
+            return kind == UnitKind.Scout || kind == UnitKind.Gunship || kind == UnitKind.Fighter || kind == UnitKind.Bomber;
         }
 
         public static float Fuel(UnitKind kind)
         {
-            if (kind == UnitKind.Gunship) return 26f;
-            if (kind == UnitKind.Scout) return 20f;
-            if (kind == UnitKind.Fighter) return 14f;
-            return 0f;
+            float fuel = 0f;
+            if (kind == UnitKind.Gunship) fuel = 26f;
+            else if (kind == UnitKind.Scout) fuel = 20f;
+            else if (kind == UnitKind.Fighter) fuel = 14f;
+            else if (kind == UnitKind.Bomber) fuel = 18f;
+            if (fuel > 0f && GameRoot.I != null && GameRoot.I.meta != null)
+                fuel *= 1f + GameRoot.I.meta.airRank * 0.12f;
+            return fuel;
         }
 
         public static float Cruise(UnitKind kind)
         {
-            if (kind == UnitKind.Gunship) return 3.6f;
-            if (kind == UnitKind.Fighter) return 4.8f;
-            return 5.4f;
+            if (kind == UnitKind.Gunship) return 3.2f;
+            if (kind == UnitKind.Fighter) return 4.4f;
+            if (kind == UnitKind.Bomber) return 3.8f;
+            return 5f;
         }
 
         public static bool Splashes(UnitKind kind)
         {
-            return kind == UnitKind.Tank || kind == UnitKind.Artillery;
+            return kind == UnitKind.Tank || kind == UnitKind.Artillery || kind == UnitKind.Mortar || kind == UnitKind.Bomber;
         }
 
         public static bool UsesGunnery(UnitKind kind)
@@ -203,9 +212,12 @@ namespace Yonkers
         public static bool Accepts(int index, ProducerKind producer, UnitKind kind)
         {
             FactionRole role = Role(index);
-            if (producer == ProducerKind.Barracks) return kind == UnitKind.Rifle && role != FactionRole.Air;
+            if (producer == ProducerKind.Barracks && role == FactionRole.Ground)
+                return kind == UnitKind.Rifle || kind == UnitKind.Mortar;
+            if (producer == ProducerKind.Barracks && role == FactionRole.Balanced)
+                return kind == UnitKind.Rifle || kind == UnitKind.Engineer;
             if (producer == ProducerKind.Airport && role == FactionRole.Air)
-                return kind == UnitKind.Scout || kind == UnitKind.Gunship;
+                return kind == UnitKind.Scout || kind == UnitKind.Gunship || kind == UnitKind.Bomber;
             if (producer == ProducerKind.Airport && role == FactionRole.Balanced)
                 return kind == UnitKind.Fighter;
             return false;
@@ -243,6 +255,19 @@ namespace Yonkers
             {
                 hp = 110f; range = 11f; damage = 12f; interval = 0.3f; cost = 15; speed = 6.3f; leash = 20f; train = 4.8f; cap = 6;
             }
+            else if (kind == UnitKind.Engineer)
+            {
+                hp = 120f; range = 4.2f; damage = 0f; interval = 0.4f; cost = 18; speed = 2.8f; leash = 14f; train = 4.2f; cap = 6;
+            }
+            else if (kind == UnitKind.Mortar)
+            {
+                hp = 90f; range = 16f; damage = 18f; interval = 1.4f; cost = 26; speed = 2.1f; leash = 12f; train = 5.4f; cap = 4;
+            }
+            else if (kind == UnitKind.Bomber)
+            {
+                hp = 160f; range = 9f; damage = 34f; interval = 0.85f; cost = 30; speed = 4.6f; leash = 20f; train = 6.2f; cap = 3;
+            }
+            if (GameRoot.I != null && (GameRoot.I.tech & 4) != 0 && Flies(kind)) cap += 1;
         }
 
         public static int Cost(int index, UnitKind kind)
@@ -266,7 +291,17 @@ namespace Yonkers
             float hp, range, damage, interval, speed, leash, train;
             int cost, cap;
             UnitStats(index, kind, out hp, out range, out damage, out interval, out cost, out speed, out leash, out train, out cap);
-            return train;
+            return train * TrainMul();
+        }
+
+        public static float TrainMul()
+        {
+            float mul = 1f;
+            if (GameRoot.I != null && GameRoot.I.meta != null)
+                mul -= GameRoot.I.meta.logisticsRank * 0.08f;
+            if (GameRoot.I != null && (GameRoot.I.tech & 8) != 0) mul -= 0.12f;
+            if (mul < 0.55f) mul = 0.55f;
+            return mul;
         }
 
         public static string UnitName(UnitKind kind)
@@ -274,6 +309,9 @@ namespace Yonkers
             if (kind == UnitKind.Scout) return "SCOUT";
             if (kind == UnitKind.Gunship) return "GUNSHIP";
             if (kind == UnitKind.Fighter) return "FIGHTER";
+            if (kind == UnitKind.Engineer) return "ENGINEER";
+            if (kind == UnitKind.Mortar) return "MORTAR";
+            if (kind == UnitKind.Bomber) return "BOMBER";
             if (kind == UnitKind.Artillery) return "GUN";
             if (kind == UnitKind.Tank) return "TANK";
             if (kind == UnitKind.Rifle) return "RIFLE";

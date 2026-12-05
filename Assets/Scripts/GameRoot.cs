@@ -12,6 +12,8 @@ namespace Yonkers
         public int kills;
         public int scrapEarned;
         public float damageMul = 1f;
+        public int tech;
+        public FogGrid fog = new FogGrid();
         public bool rewardGiven;
         public MetaProgress meta;
         public GridBoard board;
@@ -80,6 +82,7 @@ namespace Yonkers
             phase = RunPhase.Splash;
             RefreshFlow();
             cam.Snap(BaseFocus());
+            fog.Init();
             ApplyAudio();
             if (meta.HasProfile) defenses.ShowFaction(FactionCatalog.Color(meta.faction));
         }
@@ -98,6 +101,28 @@ namespace Yonkers
             if ((phase == RunPhase.Victory || phase == RunPhase.Defeat) && Input.GetKeyDown(KeyCode.Return)) ReturnToMenu();
             if (phase == RunPhase.PlaceBase && Input.GetMouseButtonDown(0))
                 TryPlaceBase();
+        }
+
+        void LateUpdate()
+        {
+            bool useFog = phase == RunPhase.Combat && meta != null && meta.fogOff == 0;
+            Material mat = null;
+            if (terrain != null)
+            {
+                var rend = terrain.GetComponentInChildren<MeshRenderer>();
+                if (rend != null) mat = rend.sharedMaterial;
+            }
+            if (!useFog)
+            {
+                if (fog != null) fog.Push(mat, false);
+                return;
+            }
+            fog.BeginFrame();
+            if (defenses != null) defenses.Reveal(fog);
+            if (army != null) army.Reveal(fog);
+            fog.Push(mat, true);
+            if (horde != null) horde.ApplyFog(fog);
+            if (city != null) city.ApplyFog(fog);
         }
 
         void TryPlaceBase()
@@ -148,6 +173,7 @@ namespace Yonkers
             pendingSeed = Random.Range(1, 999983);
             notice = "";
             phase = RunPhase.PlaceBase;
+            GameConfig.HasBase = false;
             PreviewMap();
         }
 
@@ -175,10 +201,14 @@ namespace Yonkers
 
         public void CommitBase(int x, int z)
         {
-            MapGenerator.CenterOn(board, x, z, pendingPreset);
+            GameConfig.PlaceAnchor(x, z);
+            MapGenerator.FlattenPad(board, x, z);
             board.ClearBlocks();
             meta.mapPreset = (int)pendingPreset;
             meta.mapSeed = pendingSeed;
+            meta.baseX = x;
+            meta.baseZ = z;
+            meta.baseSet = 1;
             meta.Save();
             if (city != null) city.Build(board, pendingPreset);
             if (terrain != null) terrain.Rebuild(board);
@@ -209,6 +239,9 @@ namespace Yonkers
             meta.Save();
             board.Init();
             MapGenerator.Generate(board, preset, seed);
+            if (meta.baseSet == 1) GameConfig.PlaceAnchor(meta.baseX, meta.baseZ);
+            else GameConfig.PlaceAnchor(GameConfig.WorldX, GameConfig.WorldZ);
+            MapGenerator.FlattenPad(board, GameConfig.CpX, GameConfig.CpZ);
             if (city != null) city.Build(board, preset);
             if (terrain != null) terrain.Rebuild(board);
             if (defenses != null) defenses.Rebuild(board);
@@ -235,6 +268,30 @@ namespace Yonkers
             if (army.Count(kind) + defenses.Pending(kind) >= FactionCatalog.Cap(meta.faction, kind)) return false;
             supplies -= cost;
             selected.queue.Add(kind);
+            selected.autoKind = kind;
+            return true;
+        }
+
+        public bool EnqueueOn(Structure pad, UnitKind kind)
+        {
+            if (pad == null || meta == null || army == null || defenses == null) return false;
+            if (!FactionCatalog.Accepts(meta.faction, pad.producer, kind)) return false;
+            if (pad.queue.Count >= 4) return false;
+            int cost = FactionCatalog.Cost(meta.faction, kind);
+            if (supplies < cost) return false;
+            if (army.Count(kind) + defenses.Pending(kind) >= FactionCatalog.Cap(meta.faction, kind)) return false;
+            supplies -= cost;
+            pad.queue.Add(kind);
+            pad.autoKind = kind;
+            return true;
+        }
+
+        public bool Research(int bit, int cost)
+        {
+            if (phase != RunPhase.Combat || (tech & bit) != 0 || supplies < cost) return false;
+            supplies -= cost;
+            tech |= bit;
+            if (fx != null) fx.Build();
             return true;
         }
 
@@ -278,6 +335,8 @@ namespace Yonkers
             rewardGiven = false;
             supplies = GameConfig.StartSupplies + meta.supplyRank * GameConfig.SupplyPerRank;
             damageMul = 1f + meta.gunneryRank * GameConfig.GunneryPerRank;
+            tech = 0;
+            if (fog != null) fog.Reset();
             phase = RunPhase.Combat;
             RefreshFlow();
             if (build != null) build.mode = BuildMode.Wall;
@@ -334,6 +393,35 @@ namespace Yonkers
             meta.gunneryRank++;
             meta.Save();
             return true;
+        }
+
+        public bool BuyRank(string branch)
+        {
+            if (phase != RunPhase.Menu || meta == null) return false;
+            int rank = RankOf(branch);
+            int cost = SkillTree.Cost(rank);
+            if (cost < 0 || meta.scrap < cost) return false;
+            meta.scrap -= cost;
+            SetRank(branch, rank + 1);
+            meta.Save();
+            return true;
+        }
+
+        int RankOf(string branch)
+        {
+            if (branch == "eng") return meta.engRank;
+            if (branch == "air") return meta.airRank;
+            if (branch == "scout") return meta.scoutRank;
+            if (branch == "log") return meta.logisticsRank;
+            return 3;
+        }
+
+        void SetRank(string branch, int rank)
+        {
+            if (branch == "eng") meta.engRank = rank;
+            else if (branch == "air") meta.airRank = rank;
+            else if (branch == "scout") meta.scoutRank = rank;
+            else if (branch == "log") meta.logisticsRank = rank;
         }
 
         Vector3 BaseFocus()

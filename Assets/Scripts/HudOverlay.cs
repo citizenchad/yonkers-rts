@@ -93,9 +93,11 @@ namespace Yonkers
             Rect bottom = new Rect(0f, Screen.height - 124f * scale, Screen.width, 124f * scale);
             Panel(bottom);
             Label(new Rect(16f * scale, bottom.y + 10f * scale, 180f * scale, 28f * scale), "SUP " + Mathf.FloorToInt(root.supplies).ToString("000"), text);
-            Label(new Rect(16f * scale, bottom.y + 36f * scale, 230f * scale, 22f * scale), "Click a pad to queue", small);
-            Button(new Rect(16f * scale, bottom.y + 64f * scale, 100f * scale, 32f * scale), "RAISE", root.build != null && root.build.mode == BuildMode.Raise, delegate { root.build.mode = BuildMode.Raise; });
-            Button(new Rect(122f * scale, bottom.y + 64f * scale, 100f * scale, 32f * scale), "LOWER", root.build != null && root.build.mode == BuildMode.Lower, delegate { root.build.mode = BuildMode.Lower; });
+            if (Button(new Rect(16f * scale, bottom.y + 40f * scale, 70f * scale, 28f * scale), "HOLD", false, delegate { if (root.army != null) root.army.SetStance(Stance.Hold); })) { }
+            if (Button(new Rect(90f * scale, bottom.y + 40f * scale, 78f * scale, 28f * scale), "CHASE", false, delegate { if (root.army != null) root.army.SetStance(Stance.Chase); })) { }
+            if (Button(new Rect(172f * scale, bottom.y + 40f * scale, 70f * scale, 28f * scale), "A-MOV", false, delegate { if (root.army != null) root.army.SetStance(Stance.AttackMove); })) { }
+            Button(new Rect(16f * scale, bottom.y + 74f * scale, 70f * scale, 28f * scale), "RAISE", root.build != null && root.build.mode == BuildMode.Raise, delegate { root.build.mode = BuildMode.Raise; });
+            Button(new Rect(90f * scale, bottom.y + 74f * scale, 70f * scale, 28f * scale), "LOWER", root.build != null && root.build.mode == BuildMode.Lower, delegate { root.build.mode = BuildMode.Lower; });
 
             int faction = root.meta != null ? FactionCatalog.Active() : 0;
             float gunHp, gunRange, gunDamage, gunInterval;
@@ -124,7 +126,10 @@ namespace Yonkers
             }
             if (FactionCatalog.Allows(faction, ProducerKind.Plant))
                 x2 = Tool(x2, y2, 130f, "PLANT  " + FactionCatalog.ProducerCost(faction, ProducerKind.Plant), root.build != null && root.build.mode == BuildMode.Plant, delegate { root.build.mode = BuildMode.Plant; });
-            Tool(x2, y2, 100f, "HOLD", root.build != null && root.build.mode == BuildMode.Hold, delegate { root.build.mode = BuildMode.Hold; });
+            x2 = Tool(x2, y2, 78f, "CLEAR", root.build != null && root.build.mode == BuildMode.Clear, delegate { root.build.mode = BuildMode.Clear; });
+            x2 = Tool(x2, y2, 78f, "DITCH", root.build != null && root.build.mode == BuildMode.Ditch, delegate { root.build.mode = BuildMode.Ditch; });
+            x2 = Tool(x2, y2, 72f, "MINE", root.build != null && root.build.mode == BuildMode.Mine, delegate { root.build.mode = BuildMode.Mine; });
+            Tool(x2, y2, 72f, "SLOW", root.build != null && root.build.mode == BuildMode.Slow, delegate { root.build.mode = BuildMode.Slow; });
             DrawQueue(root);
 
             Rect drone = new Rect(Screen.width - 208f * scale, Screen.height - 124f * scale - 188f * scale, 196f * scale, 176f * scale);
@@ -155,7 +160,7 @@ namespace Yonkers
         {
             GameRoot root = GameRoot.I;
             MetaProgress meta = root.meta;
-            Rect card = new Rect((Screen.width - 460f * scale) * 0.5f, (Screen.height - 520f * scale) * 0.5f, 460f * scale, 520f * scale);
+            Rect card = new Rect((Screen.width - 460f * scale) * 0.5f, (Screen.height - 700f * scale) * 0.5f, 460f * scale, 700f * scale);
             Panel(card);
             big.alignment = TextAnchor.MiddleCenter;
             Label(new Rect(card.x, card.y + 18f * scale, card.width, 48f * scale), "YONKERS", big);
@@ -180,13 +185,26 @@ namespace Yonkers
             if (Button(new Rect(card.x + 24f * scale, card.y + 246f * scale, card.width - 48f * scale, 54f * scale), guns, false, null))
                 root.BuyGunnery();
             Label(new Rect(card.x + 24f * scale, card.y + 304f * scale, card.width - 40f, 20f * scale), "+15% rifle, plane, gun, and cannon damage", small);
+            SkillButton(root, card, 332f, "eng", "ENGINEERING", meta.engRank, "Walls take more damage");
+            SkillButton(root, card, 390f, "air", "AIR WING", meta.airRank, "Planes carry more fuel");
+            SkillButton(root, card, 448f, "scout", "SCOUTING", meta.scoutRank, "Wider vision");
+            SkillButton(root, card, 506f, "log", "LOGISTICS", meta.logisticsRank, "Faster training");
 
-            if (Button(new Rect(card.x + 24f * scale, card.y + 340f * scale, card.width - 48f * scale, 48f * scale), "DEPLOY", true, null))
+            if (Button(new Rect(card.x + 24f * scale, card.y + 572f * scale, card.width - 48f * scale, 48f * scale), "DEPLOY", true, null))
                 root.StartRun();
-            if (Button(new Rect(card.x + 24f * scale, card.y + 396f * scale, card.width - 48f * scale, 36f * scale), "MAIN MENU", false, null))
+            if (Button(new Rect(card.x + 24f * scale, card.y + 628f * scale, card.width - 48f * scale, 36f * scale), "MAIN MENU", false, null))
                 root.OpenMain();
-            Label(new Rect(card.x + 24f * scale, card.y + 440f * scale, card.width - 40f, 60f * scale),
-                "Build a pad, then click it to queue units.\nH sets a hold. Space starts the wave.", small);
+            Label(new Rect(card.x + 24f * scale, card.y + 668f * scale, card.width - 40f, 28f * scale),
+                "Any branch can be taken. Scrap is kept after a fall.", small);
+        }
+
+        void SkillButton(GameRoot root, Rect card, float y, string branch, string title, int rank, string blurb)
+        {
+            int cost = SkillTree.Cost(rank);
+            string label = rank >= 3 ? title + "   MAX" : title + "   " + rank + "/3    " + cost;
+            if (Button(new Rect(card.x + 24f * scale, card.y + y * scale, card.width - 48f * scale, 36f * scale), label, false, null))
+                root.BuyRank(branch);
+            Label(new Rect(card.x + 24f * scale, card.y + (y + 36f) * scale, card.width - 40f, 16f * scale), blurb, small);
         }
 
         void DrawSplash()
@@ -320,7 +338,7 @@ namespace Yonkers
         void DrawSettings()
         {
             GameRoot root = GameRoot.I;
-            Rect card = new Rect((Screen.width - 460f * scale) * 0.5f, (Screen.height - 320f * scale) * 0.5f, 460f * scale, 320f * scale);
+            Rect card = new Rect((Screen.width - 460f * scale) * 0.5f, (Screen.height - 420f * scale) * 0.5f, 460f * scale, 420f * scale);
             Panel(card);
             big.alignment = TextAnchor.MiddleCenter;
             Label(new Rect(card.x, card.y + 16f * scale, card.width, 48f * scale), "SETTINGS", big);
@@ -335,8 +353,20 @@ namespace Yonkers
             }
             if (Event.current.type == EventType.MouseUp)
                 root.meta.Save();
-            Label(new Rect(card.x + 32f * scale, card.y + 160f * scale, card.width - 64f, 40f * scale), "M mutes during a fight.\nMore options later.", small);
-            if (Button(new Rect(card.x + 32f * scale, card.y + 230f * scale, card.width - 64f * scale, 48f * scale), "BACK", true, null))
+            string edge = root.meta.edgeOff == 0 ? "EDGE SCROLL   ON" : "EDGE SCROLL   OFF";
+            if (Button(new Rect(card.x + 32f * scale, card.y + 160f * scale, card.width - 64f * scale, 36f * scale), edge, root.meta.edgeOff == 0, null))
+            {
+                root.meta.edgeOff = root.meta.edgeOff == 0 ? 1 : 0;
+                root.meta.Save();
+            }
+            string fog = root.meta.fogOff == 0 ? "FOG OF WAR   ON" : "FOG OF WAR   OFF";
+            if (Button(new Rect(card.x + 32f * scale, card.y + 204f * scale, card.width - 64f * scale, 36f * scale), fog, root.meta.fogOff == 0, null))
+            {
+                root.meta.fogOff = root.meta.fogOff == 0 ? 1 : 0;
+                root.meta.Save();
+            }
+            Label(new Rect(card.x + 32f * scale, card.y + 248f * scale, card.width - 64f, 36f * scale), "M mutes during a fight.", small);
+            if (Button(new Rect(card.x + 32f * scale, card.y + 300f * scale, card.width - 64f * scale, 48f * scale), "BACK", true, null))
                 root.OpenMain();
         }
 
@@ -361,9 +391,18 @@ namespace Yonkers
 
         static Rect QueueRect(float s)
         {
-            if (GameRoot.I == null || GameRoot.I.selected == null || GameRoot.I.selected.producer == ProducerKind.None)
-                return new Rect(0f, 0f, 0f, 0f);
-            return new Rect(250f * s, Screen.height - 124f * s - 176f * s, 340f * s, 164f * s);
+            if (GameRoot.I == null || GameRoot.I.selected == null) return new Rect(0f, 0f, 0f, 0f);
+            bool command = GameRoot.I.defenses != null && GameRoot.I.selected == GameRoot.I.defenses.command;
+            if (GameRoot.I.selected.producer == ProducerKind.None && !command) return new Rect(0f, 0f, 0f, 0f);
+            return new Rect(250f * s, Screen.height - 124f * s - 220f * s, 520f * s, 210f * s);
+        }
+
+        float Tech(GameRoot root, float x, float y, int bit, int cost, string name)
+        {
+            bool owned = (root.tech & bit) != 0;
+            string label = owned ? name + " OK" : name + " " + cost;
+            Tool(x, y, 110f, label, owned, delegate { if (!owned) root.Research(bit, cost); });
+            return x + 116f * scale;
         }
 
         float Tool(float x, float y, float w, string label, bool on, System.Action action)
@@ -374,13 +413,23 @@ namespace Yonkers
 
         void DrawQueue(GameRoot root)
         {
-            if (root.selected == null || root.selected.producer == ProducerKind.None) return;
+            bool commandPad = root.defenses != null && root.selected == root.defenses.command;
+            if (root.selected == null || (root.selected.producer == ProducerKind.None && !commandPad)) return;
             Rect card = QueueRect(scale);
             Panel(card);
             int faction = FactionCatalog.Active();
             bool basePad = root.defenses != null && root.selected == root.defenses.command;
-            string title = basePad ? "BASE FLIGHT" : FactionCatalog.ProducerName(faction, root.selected.producer);
+            string title = basePad && root.selected.producer != ProducerKind.None ? "BASE FLIGHT" : basePad ? "COMMAND" : FactionCatalog.ProducerName(faction, root.selected.producer);
             Label(new Rect(card.x + 12f * scale, card.y + 8f * scale, card.width - 20f, 22f * scale), title, text);
+            if (root.selected == root.defenses.command)
+            {
+                float rx = card.x + 12f * scale;
+                float ry = card.y + 122f * scale;
+                rx = Tech(root, rx, ry, 1, 40, "WALLS");
+                rx = Tech(root, rx, ry, 2, 48, "RANGE");
+                rx = Tech(root, rx, ry, 4, 55, "HANGAR");
+                Tech(root, rx, ry, 8, 42, "TRAIN");
+            }
             if (root.selected.producer == ProducerKind.Plant)
             {
                 UnitKind next = root.selected.plantStep % 2 == 0 ? UnitKind.Tank : UnitKind.Artillery;
@@ -399,6 +448,19 @@ namespace Yonkers
                 bx = Tool(bx, by, 140f, "GUNSHIP  " + FactionCatalog.Cost(faction, UnitKind.Gunship), false, delegate { root.Enqueue(UnitKind.Gunship); });
             if (FactionCatalog.Accepts(faction, root.selected.producer, UnitKind.Fighter))
                 bx = Tool(bx, by, 130f, "FIGHTER  " + FactionCatalog.Cost(faction, UnitKind.Fighter), false, delegate { root.Enqueue(UnitKind.Fighter); });
+            if (FactionCatalog.Accepts(faction, root.selected.producer, UnitKind.Mortar))
+                bx = Tool(bx, by, 130f, "MORTAR  " + FactionCatalog.Cost(faction, UnitKind.Mortar), false, delegate { root.Enqueue(UnitKind.Mortar); });
+            if (FactionCatalog.Accepts(faction, root.selected.producer, UnitKind.Engineer))
+                bx = Tool(bx, by, 140f, "ENGINEER  " + FactionCatalog.Cost(faction, UnitKind.Engineer), false, delegate { root.Enqueue(UnitKind.Engineer); });
+            if (FactionCatalog.Accepts(faction, root.selected.producer, UnitKind.Bomber))
+                bx = Tool(bx, by, 130f, "BOMBER  " + FactionCatalog.Cost(faction, UnitKind.Bomber), false, delegate { root.Enqueue(UnitKind.Bomber); });
+            string auto = root.selected.auto ? "AUTO ON" : "AUTO OFF";
+            Tool(card.x + 12f * scale, card.y + 86f * scale, 110f, auto, root.selected.auto, delegate
+            {
+                root.selected.auto = !root.selected.auto;
+                if (root.selected.auto && root.selected.queue.Count > 0)
+                    root.selected.autoKind = root.selected.queue[root.selected.queue.Count - 1];
+            });
             string line = "IN LINE  " + root.selected.queue.Count;
             if (root.selected.queue.Count > 0)
             {

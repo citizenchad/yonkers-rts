@@ -104,6 +104,8 @@ namespace Yonkers
             }
             else if (surface == GridBoard.SurfaceDirt)
                 color = ((x + z) & 1) == 0 ? new Color(0.55f, 0.34f, 0.16f) : new Color(0.64f, 0.42f, 0.20f);
+            else if (surface == GridBoard.SurfaceDitch)
+                color = new Color(0.28f, 0.16f, 0.08f);
             else if (surface == GridBoard.SurfaceCrop)
                 color = (z & 1) == 0 ? new Color(0.78f, 0.64f, 0.16f) : new Color(0.62f, 0.58f, 0.16f);
             else

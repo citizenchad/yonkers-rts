@@ -4,8 +4,8 @@ namespace Yonkers
     public static class GameVersion
     {
         public const int Major = 0;
-        public const int Minor = 8;
+        public const int Minor = 10;
         public const string Channel = "Alpha";
-        public const string Label = "Alpha 0.8";
+        public const string Label = "Alpha 1.0";
     }
 }

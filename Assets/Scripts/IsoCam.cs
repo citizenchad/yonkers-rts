@@ -9,6 +9,7 @@ namespace Yonkers
         public float pitch = 36f;
         public float yaw = 45f;
         public float shake;
+        float zoomTarget = -1f;
         Camera cam;
 
         public Camera Cam { get { return cam != null ? cam : cam = GetComponent<Camera>(); } }
@@ -44,8 +45,21 @@ namespace Yonkers
                 move -= right * Input.GetAxis("Mouse X") * 1.1f;
                 move -= fwd * Input.GetAxis("Mouse Y") * 1.1f;
             }
-            focus += move * 18f * dt;
-            distance = Mathf.Clamp(distance - Input.GetAxis("Mouse ScrollWheel") * 20f, 28f, 120f);
+            if (GameRoot.I != null && GameRoot.I.meta != null && GameRoot.I.meta.edgeOff == 0)
+            {
+                Vector3 mouse = Input.mousePosition;
+                if (mouse.x >= 0f && mouse.x <= Screen.width && mouse.y >= 0f && mouse.y <= Screen.height)
+                {
+                    if (mouse.x < 16f) move -= right;
+                    if (mouse.x > Screen.width - 16f) move += right;
+                    if (mouse.y < 16f) move -= fwd;
+                    if (mouse.y > Screen.height - 16f) move += fwd;
+                }
+            }
+            focus += move * 34f * dt;
+            if (zoomTarget < 0f) zoomTarget = distance;
+            zoomTarget = Mathf.Clamp(zoomTarget - Input.GetAxis("Mouse ScrollWheel") * 54f, 22f, 120f);
+            distance = Mathf.MoveTowards(distance, zoomTarget, 90f * dt);
             shake = Mathf.MoveTowards(shake, 0f, dt * 2.4f);
 
             focus.x = Mathf.Clamp(focus.x, 4f, GameConfig.Width - 4f);

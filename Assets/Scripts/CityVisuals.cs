@@ -34,8 +34,8 @@ namespace Yonkers
 
             if (preset == MapPreset.Farmland)
             {
-                int cx = GameConfig.CpX + 1;
-                int cz = GameConfig.CpZ + 1;
+                int cx = GameConfig.WorldX + 1;
+                int cz = GameConfig.WorldZ + 1;
                 Field(board, root.transform, wheat, 2f, cx - 6f, 2f, cz - 6f, 11);
                 Field(board, root.transform, wheat, cx + 6f, GameConfig.Width - 3f, 2f, cz - 6f, 17);
                 Field(board, root.transform, wheat, 2f, cx - 6f, cz + 6f, GameConfig.Height - 3f, 23);
@@ -43,10 +43,10 @@ namespace Yonkers
 
                 var posts = new List<ProcMesh.Stamp>();
                 var rails = new List<ProcMesh.Stamp>();
-                int x0 = GameConfig.BuildMinX - 1;
-                int x1 = GameConfig.BuildMaxX + 1;
-                int z0 = GameConfig.BuildMinZ - 1;
-                int z1 = GameConfig.BuildMaxZ + 1;
+                int x0 = GameConfig.WorldMinX - 1;
+                int x1 = GameConfig.WorldMaxX + 1;
+                int z0 = GameConfig.WorldMinZ - 1;
+                int z1 = GameConfig.WorldMaxZ + 1;
                 FenceRow(board, posts, rails, true, z0, x0, x1);
                 FenceRow(board, posts, rails, true, z1, x0, x1);
                 FenceRow(board, posts, rails, false, x0, z0, z1);
@@ -72,18 +72,51 @@ namespace Yonkers
             ScatterTrees(board, preset, root.transform, canopy, trunk);
             Dress(board, preset, root.transform);
 
-            Shader zoneShader = Shader.Find("Legacy Shaders/Transparent/Diffuse");
-            Material zoneMat = zoneShader != null
-                ? new Material(zoneShader)
-                : ProcMesh.MakeLit(new Color(0.45f, 0.4f, 0.2f, 0.12f), 0f, 0f);
-            zoneMat.color = new Color(0.55f, 0.42f, 0.18f, 0.12f);
-            float zw = GameConfig.BuildMaxX - GameConfig.BuildMinX + 1;
-            float zd = GameConfig.BuildMaxZ - GameConfig.BuildMinZ + 1;
-            int zx = (GameConfig.BuildMinX + GameConfig.BuildMaxX) / 2;
-            int zz = (GameConfig.BuildMinZ + GameConfig.BuildMaxZ) / 2;
-            Quad(root.transform, "BuildZone", zoneMat,
-                new Vector3(GameConfig.BuildMinX + zw * 0.5f, board.SurfaceY(zx, zz) + 0.08f, GameConfig.BuildMinZ + zd * 0.5f),
-                new Vector3(zw, 1f, zd));
+            if (GameConfig.HasBase)
+            {
+                Shader zoneShader = Shader.Find("Legacy Shaders/Transparent/Diffuse");
+                Material zoneMat = zoneShader != null
+                    ? new Material(zoneShader)
+                    : ProcMesh.MakeLit(new Color(0.45f, 0.4f, 0.2f, 0.12f), 0f, 0f);
+                zoneMat.color = new Color(0.95f, 0.72f, 0.28f, 0.16f);
+                float zw = 6f;
+                float zd = 6f;
+                int zx = GameConfig.CpX;
+                int zz = GameConfig.CpZ;
+                Quad(root.transform, "BuildZone", zoneMat,
+                    new Vector3(GameConfig.CpX + 1f, board.SurfaceY(zx, zz) + 0.08f, GameConfig.CpZ + 1f),
+                    new Vector3(zw, 1f, zd));
+            }
+        }
+
+        public static bool KeepClear(int x, int z)
+        {
+            if (MapGenerator.InYard(x, z)) return true;
+            if (!GameConfig.HasBase) return false;
+            int dx = x - GameConfig.CpX;
+            int dz = z - GameConfig.CpZ;
+            if (dx < 0) dx = -dx;
+            if (dz < 0) dz = -dz;
+            return dx <= 7 && dz <= 7;
+        }
+
+        public void ApplyFog(FogGrid fog)
+        {
+            if (fog == null) return;
+            Transform farm = transform.Find("Farm");
+            if (farm == null) return;
+            var renders = farm.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renders.Length; i++)
+            {
+                Renderer rend = renders[i];
+                if (rend == null) continue;
+                int x, z;
+                if (GameRoot.I == null || GameRoot.I.board == null || !GameRoot.I.board.WorldToCell(rend.transform.position, out x, out z))
+                    continue;
+                int iCell = z * GameConfig.Width + x;
+                bool show = fog.state != null && iCell >= 0 && iCell < fog.state.Length && fog.state[iCell] != 0;
+                if (rend.enabled != show) rend.enabled = show;
+            }
         }
 
         static Vector3 Sit(GridBoard board, int x, int z, float wx, float wz)
@@ -93,7 +126,7 @@ namespace Yonkers
 
         static void Plant(GridBoard board, Transform parent, Material canopy, Material trunk, int x, int z)
         {
-            if (!board.InBounds(x, z) || board.InBuildZone(x, z) || board.IsWater(x, z)) return;
+            if (!board.InBounds(x, z) || KeepClear(x, z) || board.IsWater(x, z)) return;
             board.BlockStatic(x, z);
             var t = ProcMesh.Visual(ProcMesh.TreeMesh(), canopy, parent, Vector3.zero, 1f);
             Vector3 p = board.Center(x, z);
@@ -106,13 +139,13 @@ namespace Yonkers
 
         static void ScatterTrees(GridBoard board, MapPreset preset, Transform parent, Material canopy, Material trunk)
         {
-            int cx = GameConfig.CpX + 1;
-            int cz = GameConfig.CpZ + 1;
+            int cx = GameConfig.WorldX + 1;
+            int cz = GameConfig.WorldZ + 1;
             for (int z = 2; z < GameConfig.Height - 2; z++)
             {
                 for (int x = 2; x < GameConfig.Width - 2; x++)
                 {
-                    if (board.InBuildZone(x, z) || board.IsWater(x, z)) continue;
+                    if (KeepClear(x, z) || board.IsWater(x, z)) continue;
                     if (board.CellHeight(x, z) > 2) continue;
                     if (preset == MapPreset.Bottleneck)
                     {
@@ -160,9 +193,9 @@ namespace Yonkers
             {
                 int x = horizontal ? i : fixedCoord;
                 int z = horizontal ? fixedCoord : i;
-                bool road = (horizontal && x >= GameConfig.CpX && x < GameConfig.CpX + 3) || (!horizontal && z >= GameConfig.CpZ && z < GameConfig.CpZ + 3);
+                bool road = (horizontal && x >= GameConfig.WorldX && x < GameConfig.WorldX + 3) || (!horizontal && z >= GameConfig.WorldZ && z < GameConfig.WorldZ + 3);
                 bool gap = Hash(x, z) % 5 == 0;
-                if (road || gap || board.InBuildZone(x, z)) continue;
+                if (road || gap || KeepClear(x, z)) continue;
                 board.BlockStatic(x, z);
                 Vector3 p = board.Center(x, z);
                 p.y = board.SurfaceY(x, z);
@@ -180,7 +213,7 @@ namespace Yonkers
 
         static void Hay(GridBoard board, Transform parent, Material mat, int x, int z)
         {
-            if (board.InBuildZone(x, z)) return;
+            if (KeepClear(x, z)) return;
             board.BlockStatic(x, z);
             Vector3 p = board.Center(x, z);
             p.y = board.SurfaceY(x, z);
@@ -271,13 +304,13 @@ namespace Yonkers
             var reedMat = ProcMesh.MakeLit(new Color(0.30f, 0.46f, 0.20f), 0.02f, 0.08f);
             var rocks = new List<ProcMesh.Stamp>();
             var reeds = new List<ProcMesh.Stamp>();
-            int cx = GameConfig.CpX + 1;
-            int cz = GameConfig.CpZ + 1;
+            int cx = GameConfig.WorldX + 1;
+            int cz = GameConfig.WorldZ + 1;
             for (int z = 1; z < GameConfig.Height - 1; z++)
             {
                 for (int x = 1; x < GameConfig.Width - 1; x++)
                 {
-                    if (board.InBuildZone(x, z)) continue;
+                    if (KeepClear(x, z)) continue;
                     int h = Hash(x, z);
                     Vector3 p = board.Center(x, z);
                     p.y = board.SurfaceY(x, z);

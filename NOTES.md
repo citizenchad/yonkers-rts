@@ -2,6 +2,29 @@
 
 After every significant pass, add a new entry at the top of this file and overwrite `STATUS.md`. Keep the older entries. Do not put machine paths, credentials, or local save files in either file.
 
+## Alpha 1.0
+
+**Version:** Alpha 1.0, shown on the splash and the main menu.
+
+**What changed:** The player places the command post on dry ground and expands from there. There is no free wall ring and no map shift that recenters the world on the click. A run starts with 280 supplies. Units can be selected, given a move order with a formation preview, and set to Hold, Chase, or Attack-Move. Ground units path around blocked cells. Fog of war hides unexplored terrain. Producers can auto-queue. New pieces: engineer, mortar, bomber, mines, slow fields, clear and ditch tools, a four-branch scrap skill tree, and four in-run researches. The camera zooms faster and can edge-scroll. Settings can toggle edge scroll and fog.
+
+**Known issues:**
+
+- Some trees still draw on top of black, unexplored ground. `qa-screenshots/combat.png` shows that leak.
+- Planes are smaller and bank less extremely. They are still low-poly. The scripted strafe hit, and the nose stayed level in that sample.
+- The automated run did not click a mine, a ditch, a research, or a skill-tree rank. Those paths compile and have buttons.
+- Wall drag is still a straight row or column. Later waves still cap at 120 bodies.
+- Path searches are limited to six a frame. That is a step toward large battles, not a huge horde.
+
+**QA:** Play-mode run, log in `qa-screenshots/qa.txt`. Console: errors 0.
+
+- The clicked cell became the post at 28,34. Supplies were 220 after the wall line and a turret, down from 280. No starter ring.
+- A rifle was ordered along a path (`path True`) and moved 1.8. Fog revealed 658 cells around the post.
+- Maps still differ. Farmland 20556 verts. Hills 22648. Swamp 18920, y 0.16–0.50. Bottleneck 17968. Reroll seed 355431 changed the mesh to 18188 verts.
+- Scout climbed from y 0.70 to 5.50. Forced empty tank entered return, and the extra ticks refueled it and launched again (fuel 17.3, y 5.50). Gunship cruise was y 3.70 with roll -28. A pass took a zombie from 24 hit points to -4.
+- First wave waited. The run reached the next countdown with the post at full health. All three factions built. A raised cell stayed at height 2.
+- `qa-screenshots/placement.png` is the map before the post is placed. `qa-screenshots/faction-ground.png` is an open yard with a plant and a tank, not a free wall ring.
+
 ## Alpha 0.8
 
 **Version:** Alpha 0.8, shown on the splash and the main menu.

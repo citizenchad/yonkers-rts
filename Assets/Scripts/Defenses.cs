@@ -18,6 +18,8 @@ namespace Yonkers
         public readonly System.Collections.Generic.List<UnitKind> queue = new System.Collections.Generic.List<UnitKind>();
         public float train;
         public int plantStep;
+        public bool auto;
+        public UnitKind autoKind;
 
         void LateUpdate()
         {
@@ -50,6 +52,10 @@ namespace Yonkers
         public bool heavy;
     }
     public class CommandPost : Structure { }
+    public class Trap : Structure
+    {
+        public int kind;
+    }
 
     public class Defenses : MonoBehaviour
     {
@@ -58,6 +64,7 @@ namespace Yonkers
         public readonly List<Wall> walls = new List<Wall>();
         public readonly List<Turret> turrets = new List<Turret>();
         public readonly List<Structure> yards = new List<Structure>();
+        public readonly List<Trap> traps = new List<Trap>();
         float shakeCd;
         bool dirty;
         Transform factionFlag;
@@ -85,18 +92,6 @@ namespace Yonkers
         {
             board = grid;
             command = CreatePost();
-            for (int x = GameConfig.YardMinX; x <= GameConfig.YardMaxX; x++)
-            {
-                if (x >= GameConfig.CpX && x < GameConfig.CpX + GameConfig.CpW) continue;
-                PlaceWall(x, GameConfig.YardMinZ, true, true);
-                PlaceWall(x, GameConfig.YardMaxZ, true, true);
-            }
-            for (int z = GameConfig.YardMinZ + 1; z <= GameConfig.YardMaxZ - 1; z++)
-            {
-                if (z >= GameConfig.CpZ && z < GameConfig.CpZ + GameConfig.CpH) continue;
-                PlaceWall(GameConfig.YardMinX, z, true, false);
-                PlaceWall(GameConfig.YardMaxX, z, true, false);
-            }
             Touch();
         }
 
@@ -123,6 +118,11 @@ namespace Yonkers
             for (int i = yards.Count - 1; i >= 0; i--)
                 if (yards[i] != null) Destroy(yards[i].gameObject);
             yards.Clear();
+            for (int i = traps.Count - 1; i >= 0; i--)
+                if (traps[i] != null) Destroy(traps[i].gameObject);
+            traps.Clear();
+            if (board != null && board.trap != null)
+                for (int i = 0; i < board.trap.Length; i++) board.trap[i] = 0;
             if (command != null)
             {
                 command.gameObject.SetActive(true);
@@ -151,6 +151,8 @@ namespace Yonkers
                 if (turrets[i] != null && turrets[i].gameObject.activeSelf && Contains(turrets[i], x, z)) return turrets[i];
             for (int i = 0; i < yards.Count; i++)
                 if (yards[i] != null && yards[i].gameObject.activeSelf && Contains(yards[i], x, z)) return yards[i];
+            for (int i = 0; i < traps.Count; i++)
+                if (traps[i] != null && traps[i].gameObject.activeSelf && Contains(traps[i], x, z)) return traps[i];
             return null;
         }
 
@@ -197,6 +199,7 @@ namespace Yonkers
             float hp, range, damage, interval;
             int cost;
             FactionCatalog.TurretStats(faction, out hp, out range, out damage, out interval, out cost);
+            if (GameRoot.I != null && (GameRoot.I.tech & 2) != 0) range += 1.5f;
             var turret = Make<Turret>("Turret", x, z, 1, 1, hp, ProcMesh.TurretMesh(), ProcMesh.MakeLit(FactionCatalog.Dark(faction), 0.2f, 0.28f), 0f);
             turret.cost = cost;
             turret.range = range;
@@ -472,6 +475,7 @@ namespace Yonkers
             walls.Clear();
             turrets.Clear();
             yards.Clear();
+            traps.Clear();
             command = null;
             factionFlag = null;
         }
@@ -528,12 +532,60 @@ namespace Yonkers
             yard.plantStep++;
         }
 
+        public void Reveal(FogGrid fog)
+        {
+            if (fog == null) return;
+            if (command != null && command.gameObject.activeSelf)
+                fog.Reveal(command.cellX, command.cellZ, 14 + SkillTree.SightBonus());
+            for (int i = 0; i < turrets.Count; i++)
+                if (turrets[i] != null && turrets[i].gameObject.activeSelf)
+                    fog.Reveal(turrets[i].cellX, turrets[i].cellZ, 8);
+            for (int i = 0; i < yards.Count; i++)
+                if (yards[i] != null && yards[i].gameObject.activeSelf)
+                    fog.Reveal(yards[i].cellX, yards[i].cellZ, 8);
+        }
+
+        public bool PlaceTrap(int x, int z, int kind)
+        {
+            if (!CanOccupy(x, z) || board.trap == null) return false;
+            int cost = kind == 1 ? 18 : 22;
+            Color color = kind == 1 ? new Color(0.72f, 0.22f, 0.16f) : new Color(0.25f, 0.55f, 0.72f);
+            var trap = Make<Trap>(kind == 1 ? "Mine" : "Slow", x, z, 1, 1, 80f, ProcMesh.CubeMesh(), ProcMesh.MakeLit(color, 0.2f, 0.3f), 0.08f);
+            trap.transform.localScale = new Vector3(0.55f, 0.12f, 0.55f);
+            trap.kind = kind;
+            trap.cost = cost;
+            trap.health.Died += () => OnDestroyed(trap);
+            traps.Add(trap);
+            board.trap[board.Index(x, z)] = (byte)kind;
+            Touch();
+            return true;
+        }
+
+        public void BlowMine(int x, int z)
+        {
+            if (board == null || board.trap == null || !board.InBounds(x, z)) return;
+            board.trap[board.Index(x, z)] = 0;
+            Trap found = null;
+            for (int i = 0; i < traps.Count; i++)
+                if (traps[i] != null && traps[i].kind == 1 && traps[i].cellX == x && traps[i].cellZ == z) found = traps[i];
+            if (GameRoot.I != null && GameRoot.I.horde != null)
+                GameRoot.I.horde.DamageRadius(board.Center(x, z), 1.35f, 48f);
+            if (GameRoot.I != null && GameRoot.I.fx != null)
+                GameRoot.I.fx.Explosion(board.Center(x, z) + Vector3.up * 0.2f);
+            if (found != null) found.health.Damage(999f);
+        }
+
         void TickQueue(Structure yard, float dt)
         {
             if (yard.queue.Count == 0)
             {
-                yard.train = 0f;
-                return;
+                if (yard.auto && GameRoot.I != null)
+                    GameRoot.I.EnqueueOn(yard, yard.autoKind);
+                if (yard.queue.Count == 0)
+                {
+                    yard.train = 0f;
+                    return;
+                }
             }
             UnitKind kind = yard.queue[0];
             yard.train += dt;
@@ -580,6 +632,9 @@ namespace Yonkers
 
         void OnDestroyed(Structure s)
         {
+            Trap trap = s as Trap;
+            if (trap != null && board != null && board.trap != null && board.InBounds(trap.cellX, trap.cellZ))
+                board.trap[board.Index(trap.cellX, trap.cellZ)] = 0;
             if (s != null) s.gameObject.SetActive(false);
             if (GameRoot.I != null && s != null && GameRoot.I.selected == s) GameRoot.I.selected = null;
             if (GameRoot.I != null && GameRoot.I.fx != null && s != null)

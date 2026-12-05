@@ -10,9 +10,31 @@ namespace Yonkers
 
         public static bool CanHost(GridBoard board, int x, int z)
         {
-            if (board == null || !board.InBounds(x, z) || board.IsWater(x, z)) return false;
-            if (x < 3 || z < 3 || x >= GameConfig.Width - 3 || z >= GameConfig.Height - 3) return false;
+            if (board == null) return false;
+            if (x < 3 || z < 3 || x + GameConfig.CpW >= GameConfig.Width - 2 || z + GameConfig.CpH >= GameConfig.Height - 2) return false;
+            for (int dz = 0; dz < GameConfig.CpH; dz++)
+                for (int dx = 0; dx < GameConfig.CpW; dx++)
+                    if (!board.InBounds(x + dx, z + dz) || board.IsWater(x + dx, z + dz)) return false;
             return true;
+        }
+
+        public static void FlattenPad(GridBoard board, int x, int z)
+        {
+            if (board == null) return;
+            for (int dz = -5; dz <= GameConfig.CpH + 4; dz++)
+            {
+                for (int dx = -5; dx <= GameConfig.CpW + 4; dx++)
+                {
+                    int cx = x + dx;
+                    int cz = z + dz;
+                    if (!board.InBounds(cx, cz)) continue;
+                    int i = board.Index(cx, cz);
+                    board.height[i] = 1;
+                    board.surface[i] = GridBoard.SurfaceDirt;
+                    board.staticBlocked[i] = false;
+                    board.blocked[i] = false;
+                }
+            }
         }
 
         public static void CenterOn(GridBoard board, int x, int z, MapPreset preset)
@@ -207,14 +229,14 @@ namespace Yonkers
 
         public static bool InYard(int x, int z)
         {
-            return x >= GameConfig.BuildMinX && x <= GameConfig.BuildMaxX &&
-                   z >= GameConfig.BuildMinZ && z <= GameConfig.BuildMaxZ;
+            return x >= GameConfig.WorldMinX && x <= GameConfig.WorldMaxX &&
+                   z >= GameConfig.WorldMinZ && z <= GameConfig.WorldMaxZ;
         }
 
         public static bool InField(int x, int z)
         {
-            int cx = GameConfig.CpX + 1;
-            int cz = GameConfig.CpZ + 1;
+            int cx = GameConfig.WorldX + 1;
+            int cz = GameConfig.WorldZ + 1;
             bool west = x >= 2 && x <= cx - 6;
             bool east = x >= cx + 6 && x <= GameConfig.Width - 3;
             bool south = z >= 2 && z <= cz - 6;
@@ -224,8 +246,8 @@ namespace Yonkers
 
         public static bool InRoad(int x, int z)
         {
-            int cx = GameConfig.CpX;
-            int cz = GameConfig.CpZ;
+            int cx = GameConfig.WorldX;
+            int cz = GameConfig.WorldZ;
             bool ns = x >= cx && x < cx + 3 && z > 1 && z < GameConfig.Height - 2;
             bool ew = z >= cz && z < cz + 3 && x > 1 && x < GameConfig.Width - 2;
             return (ns || ew) && !InYard(x, z);
@@ -233,8 +255,8 @@ namespace Yonkers
 
         public static int NearPost(int x, int z)
         {
-            int cx = GameConfig.CpX + 1;
-            int cz = GameConfig.CpZ + 1;
+            int cx = GameConfig.WorldX + 1;
+            int cz = GameConfig.WorldZ + 1;
             int dx = x - cx;
             int dz = z - cz;
             if (dx < 0) dx = -dx;
@@ -250,8 +272,8 @@ namespace Yonkers
 
         static bool InCorridor(int x, int z)
         {
-            int cx = GameConfig.CpX + 1;
-            int cz = GameConfig.CpZ + 1;
+            int cx = GameConfig.WorldX + 1;
+            int cz = GameConfig.WorldZ + 1;
             int dx = x - cx;
             int dz = z - cz;
             if (dx < 0) dx = -dx;

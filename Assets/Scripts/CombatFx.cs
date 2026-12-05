@@ -188,6 +188,16 @@ namespace Yonkers
             Play(shot, 0.18f, Random.Range(0.9f, 1.12f));
         }
 
+        public void Ui()
+        {
+            Play(shot, 0.07f, 1.85f);
+        }
+
+        public void Build()
+        {
+            Play(boom, 0.1f, 1.55f);
+        }
+
         void Play(AudioClip clip, float volume, float pitch)
         {
             if (muted || source == null || clip == null) return;

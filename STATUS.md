@@ -1,13 +1,13 @@
 # Yonkers status
 
-**Version:** Alpha 0.8
+**Version:** Alpha 1.0
 
-**Latest:** Keep the QA history in the repo. Alpha 0.8.
+**Latest:** Let the player place the post and fight with selection, paths, and fog. Alpha 1.0.
 
 **Open issues:**
 
-1. An empty-tank return can circle the pad instead of settling. This run was still returning at y 0.65 with fuel 0.
-2. Aircraft are still box meshes, and tight turns bank to a knife edge.
-3. Wall drag is a straight row or column, not a bent line.
-4. Later waves stop adding bodies at 120.
-5. A locked QA screenshot can fail its first save. This run rewrote `qa-screenshots/bottleneck.png` after one IOException.
+1. Some trees still draw over unexplored fog. See `qa-screenshots/combat.png`.
+2. Planes are smaller and still boxy. One scripted attack run stayed level while it fired.
+3. Mines, ditches, research, and skill ranks are in the build and were not clicked by the automated run.
+4. Wall drag is still a straight row or column, and late waves still cap at 120 bodies.
+5. Unit pathing is throttled to six searches a frame. A much larger horde is not in yet.

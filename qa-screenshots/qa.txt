@@ -1,25 +1,23 @@
-farmland verts 20480 y 0.50..1.50
-hills verts 22880 y 0.50..2.00
-swamp verts 18952 y 0.16..0.50
-bottleneck verts 17684 y 0.50..2.00
-bottleneck verts 17684 y 0.50..2.00
-reroll seed 739630 verts 18148 y 0.50..2.00
+farmland verts 20556 y 0.50..1.50
+hills verts 22648 y 0.50..2.00
+swamp verts 18920 y 0.16..0.50
+bottleneck verts 17968 y 0.50..2.00
+reroll seed 355431 verts 18188 y 0.50..2.00
 schedule 18,30,74,120,120
 delay 24,27.5,52
 faction-air built True unit True phase Combat
-takeoff y 0.70 -> 5.90 flight 2 fuel 18.6
-flying flight 2 y 5.90 fuel 16.4 nose 0.0 roll -52.0
-rtb flight 3 fuel 0.0 dist 3.4 nose -14.2 roll 52.0
-after rtb flight 3 fuel 0.0 y 0.65
+takeoff y 0.70 -> 5.50 flight 2 fuel 18.6
+flying flight 2 y 5.50 fuel 16.4 nose 0.0 roll 0.0
+rtb flight 3 fuel 0.0 dist 7.9 nose 0.0 roll -32.0
+after rtb flight 2 fuel 17.3 y 5.50
 air spawn gunship True fighter True
-gunship-fly flight 2 y 4.10 fuel 23.8 nose 0.0 roll -46.0
+gunship-fly flight 2 y 3.70 fuel 23.8 nose 0.0 roll -28.0
 faction-balanced built True unit True phase Combat
 faction-ground built True unit True phase Combat
 terraform True height 2 terrain True
-placed phase Combat firstWaveHeld True wall True turret True verts 20868 y 0.50..1.50
+placed phase Combat firstWaveHeld True wall True turret True anchor 28,34 supplies 220 path True moved 1.8 fog 658 verts 20456 y 0.50..1.50
 afterStart waiting False wave 0 allSpawned False
-strafe flight 2 fuel 17.6 nose -16.0 roll -46.0 hp 24.0 -> -4.0 dmg 28 range 12.5
-combat zombiesSeen True alive 12 wave 1 waiting True allSpawned False post 1 phase Combat postAlive True nextWave True
+strafe flight 2 fuel 17.6 nose 0.0 roll 0.0 hp 24.0 -> -4.0 dmg 28 range 12.5
+combat zombiesSeen True alive 13 wave 1 waiting True allSpawned False post 1 phase Combat postAlive True nextWave True
 done
-errors 1
-Exception: IOException: Win32 IO returned 1224 while writing qa-screenshots/bottleneck.png
+errors 0

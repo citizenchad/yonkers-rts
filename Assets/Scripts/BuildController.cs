@@ -14,6 +14,8 @@ namespace Yonkers
         int dragX;
         int dragZ;
         GameObject[] lineGhosts;
+        bool boxing;
+        Vector2 boxA;
 
         public void Init(GridBoard grid, Defenses defense, Army soldiers)
         {
@@ -55,21 +57,41 @@ namespace Yonkers
             if (Input.GetKeyDown(KeyCode.B) && FactionCatalog.Allows(faction, ProducerKind.Barracks)) mode = BuildMode.Barracks;
             if (Input.GetKeyDown(KeyCode.Y) && FactionCatalog.Allows(faction, ProducerKind.Airport)) mode = BuildMode.Airport;
             if (Input.GetKeyDown(KeyCode.P) && FactionCatalog.Allows(faction, ProducerKind.Plant)) mode = BuildMode.Plant;
-            if (Input.GetKeyDown(KeyCode.H)) mode = BuildMode.Hold;
+            if (Input.GetKeyDown(KeyCode.H) && army != null) army.SetStance(Stance.Hold);
+            if (Input.GetKeyDown(KeyCode.C) && army != null) army.SetStance(Stance.Chase);
+            if (Input.GetKeyDown(KeyCode.V) && army != null) army.SetStance(Stance.AttackMove);
             if (Input.GetKeyDown(KeyCode.R)) mode = BuildMode.Raise;
             if (Input.GetKeyDown(KeyCode.T)) mode = BuildMode.Lower;
+            if (Input.GetKeyDown(KeyCode.G)) mode = BuildMode.Clear;
+            if (Input.GetKeyDown(KeyCode.J)) mode = BuildMode.Ditch;
+            if (Input.GetKeyDown(KeyCode.N)) mode = BuildMode.Mine;
+            if (Input.GetKeyDown(KeyCode.M)) mode = BuildMode.Slow;
             if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) QueueHotkey(0);
             if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) QueueHotkey(1);
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
+            if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) QueueHotkey(2);
+            if (Input.GetKeyDown(KeyCode.Escape))
             {
                 mode = BuildMode.None;
                 dragging = false;
+                boxing = false;
+                if (army != null) army.ClearSelection();
                 if (GameRoot.I != null) GameRoot.I.selected = null;
             }
-
             int x, z;
             bool hit = CursorCell(out x, out z);
             bool overHud = HudOverlay.BlocksWorld(GuiMouse());
+            if (Input.GetMouseButtonDown(1))
+            {
+                if (mode != BuildMode.None)
+                {
+                    mode = BuildMode.None;
+                    dragging = false;
+                }
+                else if (hit && !overHud && army != null && army.SelectedCount() > 0)
+                    army.OrderSelected(x, z);
+                else if (GameRoot.I != null)
+                    GameRoot.I.selected = null;
+            }
             if (Input.GetKeyDown(KeyCode.X) && hit && !overHud)
             {
                 int refund;
@@ -79,16 +101,45 @@ namespace Yonkers
             if (Input.GetMouseButtonDown(0) && hit && !overHud && mode != BuildMode.Wall)
             {
                 Structure pad = defenses.At(x, z);
-                if (pad != null && pad.producer != ProducerKind.None)
+                if (pad is CommandPost || (pad != null && pad.producer != ProducerKind.None))
                 {
                     GameRoot.I.Select(pad);
+                    if (army != null) army.ClearSelection();
                     mode = BuildMode.None;
                     dragging = false;
+                    boxing = false;
                     ghost.SetActive(false);
                     if (ring != null) ring.enabled = false;
+                    if (GameRoot.I.fx != null) GameRoot.I.fx.Ui();
                     return;
                 }
-                if (mode == BuildMode.None && GameRoot.I != null) GameRoot.I.selected = null;
+                if (mode == BuildMode.None && army != null)
+                {
+                    Soldier picked = army.Pick(x, z);
+                    if (picked != null)
+                    {
+                        army.Select(picked, Input.GetKey(KeyCode.LeftShift));
+                        if (GameRoot.I != null) GameRoot.I.selected = null;
+                        if (GameRoot.I != null && GameRoot.I.fx != null) GameRoot.I.fx.Ui();
+                    }
+                    else
+                    {
+                        boxing = true;
+                        boxA = Input.mousePosition;
+                        if (!Input.GetKey(KeyCode.LeftShift)) army.ClearSelection();
+                    }
+                }
+            }
+            if (boxing && Input.GetMouseButtonUp(0))
+            {
+                Vector2 boxB = Input.mousePosition;
+                if ((boxB - boxA).sqrMagnitude > 64f && army != null)
+                {
+                    float xMin = Mathf.Min(boxA.x, boxB.x);
+                    float yMin = Mathf.Min(boxA.y, boxB.y);
+                    army.BoxSelect(new Rect(xMin, yMin, Mathf.Abs(boxB.x - boxA.x), Mathf.Abs(boxB.y - boxA.y)), Input.GetKey(KeyCode.LeftShift));
+                }
+                boxing = false;
             }
 
             if (mode == BuildMode.None || !hit)
@@ -97,8 +148,12 @@ namespace Yonkers
                 ring.enabled = false;
                 if (Input.GetMouseButtonUp(0)) dragging = false;
                 if (!dragging) HideLine();
+                if (mode == BuildMode.None && hit && !overHud && army != null && army.SelectedCount() > 0)
+                    army.Preview(x, z);
+                else if (army != null) army.HidePreview();
                 return;
             }
+            if (army != null) army.HidePreview();
 
             bool ok = CanUse(x, z);
             ShowRing(x, z);
@@ -138,7 +193,8 @@ namespace Yonkers
         bool CanUse(int x, int z)
         {
             if (mode == BuildMode.Hold) return army.CanHold(x, z) && army.Any();
-            if (mode == BuildMode.Raise || mode == BuildMode.Lower) return CanShape(x, z);
+            if (mode == BuildMode.Raise || mode == BuildMode.Lower || mode == BuildMode.Clear || mode == BuildMode.Ditch) return CanShape(x, z);
+            if (mode == BuildMode.Mine || mode == BuildMode.Slow) return defenses.CanOccupy(x, z);
             if (mode == BuildMode.Upgrade) return CanUpgrade(x, z);
             if (mode == BuildMode.Wall || mode == BuildMode.Turret || mode == BuildMode.Cannon) return defenses.CanOccupy(x, z);
             if (mode == BuildMode.Airport) return defenses.CanPlaceProducer(ProducerKind.Airport, x, z);
@@ -161,10 +217,15 @@ namespace Yonkers
             int faction = FactionCatalog.Active();
             ProducerKind producer = GameRoot.I.selected.producer;
             if (producer == ProducerKind.Barracks && slot == 0) GameRoot.I.Enqueue(UnitKind.Rifle);
+            else if (producer == ProducerKind.Barracks && slot == 1 && FactionCatalog.Role(faction) == FactionRole.Ground)
+                GameRoot.I.Enqueue(UnitKind.Mortar);
+            else if (producer == ProducerKind.Barracks && slot == 1 && FactionCatalog.Role(faction) == FactionRole.Balanced)
+                GameRoot.I.Enqueue(UnitKind.Engineer);
             else if (producer == ProducerKind.Airport && FactionCatalog.Role(faction) == FactionRole.Air)
             {
                 if (slot == 0) GameRoot.I.Enqueue(UnitKind.Scout);
                 if (slot == 1) GameRoot.I.Enqueue(UnitKind.Gunship);
+                if (slot == 2) GameRoot.I.Enqueue(UnitKind.Bomber);
             }
             else if (producer == ProducerKind.Airport && slot == 0) GameRoot.I.Enqueue(UnitKind.Fighter);
         }
@@ -175,17 +236,33 @@ namespace Yonkers
             if (defenses.At(x, z) != null || !army.CellFree(x, z)) return false;
             if (mode == BuildMode.Lower && (board.IsWater(x, z) || board.CellHeight(x, z) <= 0)) return false;
             if (mode == BuildMode.Raise && !board.IsWater(x, z) && board.CellHeight(x, z) >= GameConfig.MaxHeight) return false;
+            if (mode == BuildMode.Clear && board.CellHeight(x, z) == 1 && !board.IsWater(x, z) && board.surface[board.Index(x, z)] == GridBoard.SurfaceDirt) return false;
+            if ((mode == BuildMode.Mine || mode == BuildMode.Slow) && !defenses.CanOccupy(x, z)) return false;
             return true;
         }
 
         void TryPlace(int x, int z)
         {
-            if (mode == BuildMode.Raise || mode == BuildMode.Lower)
+            if (mode == BuildMode.Raise || mode == BuildMode.Lower || mode == BuildMode.Clear || mode == BuildMode.Ditch)
             {
-                bool changed = mode == BuildMode.Raise ? board.Raise(x, z) : board.Lower(x, z);
+                bool changed = false;
+                if (mode == BuildMode.Raise) changed = board.Raise(x, z);
+                else if (mode == BuildMode.Lower) changed = board.Lower(x, z);
+                else if (mode == BuildMode.Clear) changed = board.ClearCell(x, z);
+                else changed = board.Ditch(x, z);
                 if (!changed || GameRoot.I == null) return;
                 if (GameRoot.I.terrain != null) GameRoot.I.terrain.Rebuild(board);
                 GameRoot.I.RefreshFlow();
+                if (GameRoot.I.fx != null) GameRoot.I.fx.Build();
+                return;
+            }
+            if (mode == BuildMode.Mine || mode == BuildMode.Slow)
+            {
+                int cost = mode == BuildMode.Mine ? 18 : 22;
+                if (GameRoot.I.supplies < cost) return;
+                if (!defenses.PlaceTrap(x, z, mode == BuildMode.Mine ? 1 : 2)) return;
+                GameRoot.I.supplies -= cost;
+                if (GameRoot.I.fx != null) GameRoot.I.fx.Build();
                 return;
             }
             if (mode == BuildMode.Hold)

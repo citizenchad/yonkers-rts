@@ -19,6 +19,7 @@ namespace Yonkers
         public MeshFilter filter;
         public MaterialPropertyBlock block;
         public Horde horde;
+        public bool bitePose;
 
         public void Activate(Vector3 pos, ZombieKind next, int wave)
         {
@@ -85,6 +86,7 @@ namespace Yonkers
         {
             if (dead || horde == null) return;
             flash = Mathf.Max(0f, flash - dt);
+            bitePose = false;
             Paint();
             Vector3 pos = transform.position;
             Soldier biteUnit = horde.army != null ? horde.army.Nearest(pos, 0.72f) : null;
@@ -92,6 +94,7 @@ namespace Yonkers
             {
                 biteUnit.health.Damage(dps * dt);
                 Face(biteUnit.transform.position);
+                bitePose = true;
                 Bob();
                 return;
             }
@@ -100,6 +103,7 @@ namespace Yonkers
             {
                 bite.health.Damage(dps * dt);
                 Face(bite.transform.position);
+                bitePose = true;
                 Bob();
                 return;
             }
@@ -115,6 +119,14 @@ namespace Yonkers
                 transform.rotation = Quaternion.LookRotation(wish);
             }
             float mul = Time.time < slowUntil ? 0.5f : 1f;
+            if (horde.board.surface != null && horde.board.surface[horde.board.Index(cx, cz)] == GridBoard.SurfaceDitch)
+                mul *= 0.45f;
+            if (horde.board.trap != null)
+            {
+                byte trap = horde.board.trap[horde.board.Index(cx, cz)];
+                if (trap == 2) mul *= 0.4f;
+                else if (trap == 1 && horde.defenses != null) horde.defenses.BlowMine(cx, cz);
+            }
             Vector3 next = pos + wish * speed * mul * dt;
             int nx, nz;
             bool inside = horde.board.WorldToCell(next, out nx, out nz);
@@ -170,8 +182,10 @@ namespace Yonkers
         void Bob()
         {
             if (visual == null) return;
-            visual.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(Time.time * 9f + phase)) * 0.05f, 0f);
-            visual.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 5f + phase) * 5f);
+            float step = Mathf.Abs(Mathf.Sin(Time.time * 9f + phase));
+            bool biting = bitePose;
+            visual.localPosition = new Vector3(0f, step * 0.12f, biting ? 0.18f : 0f);
+            visual.localRotation = Quaternion.Euler(biting ? 28f : 12f, 0f, Mathf.Sin(Time.time * 5f + phase) * 8f);
         }
 
         void Paint()
@@ -278,6 +292,20 @@ namespace Yonkers
         {
             for (int i = active.Count - 1; i >= 0; i--) Return(active[i]);
             active.Clear();
+        }
+
+        public void ApplyFog(FogGrid fog)
+        {
+            if (fog == null) return;
+            for (int i = 0; i < active.Count; i++)
+            {
+                ZombieAgent z = active[i];
+                if (z == null || z.rend == null || z.dead) continue;
+                int x, zz;
+                if (!board.WorldToCell(z.transform.position, out x, out zz)) continue;
+                bool show = fog.Visible(x, zz);
+                if (z.rend.enabled != show) z.rend.enabled = show;
+            }
         }
 
         public ZombieAgent FindNearest(Vector3 pos, float range)

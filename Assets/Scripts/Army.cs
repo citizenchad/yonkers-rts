@@ -23,6 +23,17 @@ namespace Yonkers
         public int flight;
         public float nose;
         public float roll;
+        public Stance stance = Stance.Chase;
+        public bool ordered;
+        public bool selected;
+        public int destX;
+        public int destZ;
+        public int pathCount;
+        public int pathCursor;
+        public int[] path = new int[160];
+        public float stuck;
+        public bool needsPath;
+        public Transform ring;
         public ZombieAgent target;
         public Army army;
 
@@ -34,40 +45,88 @@ namespace Yonkers
                 TickFlight(dt);
                 return;
             }
+            TickGround(dt);
+        }
+
+        void TickGround(float dt)
+        {
             if (army.horde == null) return;
             cooldown -= dt;
             retarget -= dt;
             if (retarget <= 0f)
             {
                 retarget = 0.2f;
-                if (kind == UnitKind.Support) PickAid();
-                else target = army.horde.FindNearest(hold, leash);
+                if (kind == UnitKind.Support || kind == UnitKind.Engineer) PickAid();
+                else if (stance == Stance.Hold || stance == Stance.AttackMove)
+                    target = army.horde.FindNearest(transform.position, range);
+                else target = army.horde.FindNearest(ordered ? transform.position : hold, leash);
             }
 
-            if (kind == UnitKind.Support)
+            if (kind == UnitKind.Support || kind == UnitKind.Engineer)
             {
                 Help(dt);
-                float dist = Flat(aidPoint, transform.position);
-                if (dist > 4.2f) Steer(dt, aidPoint);
+                if (ordered) Follow(dt);
+                else if (Flat(aidPoint, transform.position) > 3.4f) Steer(dt, aidPoint);
+                Bob(dt);
                 return;
             }
 
             if (target != null && target.dead) target = null;
-            if (target != null)
+            bool fighting = target != null && Flat(target.transform.position, transform.position) <= range + 0.2f;
+            if (fighting)
             {
                 Vector3 aim = target.transform.position - transform.position;
                 aim.y = 0f;
-                float dist = aim.magnitude;
-                if (dist <= range)
-                {
-                    if (aim.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(aim);
-                    Fire();
-                }
-                else Steer(dt, ClampLeash(target.transform.position));
+                if (aim.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(aim);
+                Fire();
+                Bob(dt);
+                return;
             }
-            else if (Flat(hold, transform.position) > 0.35f)
+            if (ordered) Follow(dt);
+            else if (stance == Stance.Chase && target != null) Steer(dt, ClampLeash(target.transform.position));
+            else if (stance != Stance.Hold && Flat(hold, transform.position) > 0.35f) Steer(dt, hold);
+            Bob(dt);
+        }
+
+        void Bob(float dt)
+        {
+            if (flying || transform.childCount == 0) return;
+            Transform body = transform.GetChild(0);
+            Vector3 scale = body.localScale;
+            float back = Mathf.MoveTowards(scale.x, 1f, dt * 2.5f);
+            body.localScale = new Vector3(back, back, back);
+            float hop = ordered || stance == Stance.Chase ? Mathf.Abs(Mathf.Sin(Time.time * 8f)) * 0.05f : 0f;
+            body.localPosition = new Vector3(0f, hop, 0f);
+        }
+
+        void Follow(float dt)
+        {
+            if (path == null || pathCursor >= pathCount)
             {
-                Steer(dt, hold);
+                ordered = false;
+                hold = transform.position;
+                return;
+            }
+            int cell = path[pathCursor];
+            int x = cell % GameConfig.Width;
+            int z = cell / GameConfig.Width;
+            Vector3 wp = army.board.Center(x, z);
+            wp.y = army.board.SurfaceY(x, z);
+            float before = Flat(wp, transform.position);
+            if (before < 0.28f)
+            {
+                pathCursor++;
+                stuck = 0f;
+                return;
+            }
+            Steer(dt, wp);
+            float after = Flat(wp, transform.position);
+            if (after > before - 0.015f) stuck += dt;
+            else stuck = 0f;
+            if (stuck > 0.6f)
+            {
+                stuck = 0f;
+                needsPath = true;
             }
         }
 
@@ -115,7 +174,10 @@ namespace Yonkers
             }
             else if (FactionCatalog.Splashes(kind))
             {
-                float radius = kind == UnitKind.Artillery ? 1.4f : 1.7f;
+                float radius = 1.7f;
+                if (kind == UnitKind.Artillery) radius = 1.4f;
+                else if (kind == UnitKind.Mortar) radius = 1.25f;
+                else if (kind == UnitKind.Bomber) radius = 2.05f;
                 army.horde.DamageRadius(target.transform.position, radius, damage * mul);
                 if (GameRoot.I != null && GameRoot.I.fx != null)
                     GameRoot.I.fx.Explosion(target.transform.position);
@@ -127,6 +189,8 @@ namespace Yonkers
                 float muzzleReach = kind == UnitKind.Gunship ? 1.7f : (flying ? 0.9f : 0.6f);
                 Vector3 muzzle = transform.position + transform.forward * muzzleReach + Vector3.up * muzzleY;
                 GameRoot.I.fx.Tracer(muzzle, target.transform.position + Vector3.up * 0.8f);
+                if (!flying && transform.childCount > 0)
+                    transform.GetChild(0).localScale = Vector3.one * 1.12f;
                 if (kind == UnitKind.Gunship)
                     GameRoot.I.fx.Puff(target.transform.position + Vector3.up * 0.3f, new Color(0.85f, 0.55f, 0.28f, 0.55f));
             }
@@ -218,8 +282,19 @@ namespace Yonkers
             if (flight == 3)
             {
                 float dist = Flat(hold, transform.position);
-                Fly(dt, hold, dist > 5f ? cruise : ground + 0.15f);
-                if (dist < 1.5f && transform.position.y <= ground + 0.75f) flight = 4;
+                if (dist < 3.4f)
+                {
+                    nose = Mathf.MoveTowards(nose, dist < 1.5f ? 0f : -10f, 80f * dt);
+                    roll = Mathf.MoveTowards(roll, 0f, 240f * dt);
+                    Vector3 pad = hold;
+                    pad.y = dist < 1.5f ? ground + 0.16f : ground + 0.9f;
+                    transform.position = Vector3.MoveTowards(transform.position, pad, speed * dt);
+                    float yaw = transform.eulerAngles.y;
+                    transform.rotation = Quaternion.Euler(nose, yaw, roll);
+                    if (dist < 0.8f && transform.position.y <= ground + 0.7f) flight = 4;
+                    return;
+                }
+                Fly(dt, hold, cruise);
                 return;
             }
 
@@ -273,9 +348,10 @@ namespace Yonkers
 
         float BankMax()
         {
-            if (kind == UnitKind.Gunship) return 46f;
-            if (kind == UnitKind.Fighter) return 58f;
-            return 52f;
+            if (kind == UnitKind.Gunship) return 28f;
+            if (kind == UnitKind.Bomber) return 24f;
+            if (kind == UnitKind.Fighter) return 36f;
+            return 32f;
         }
 
         void Fly(float dt, Vector3 dest, float altitude)
@@ -488,9 +564,20 @@ namespace Yonkers
             soldier.hold = pos;
             soldier.aidPoint = pos;
             soldier.army = this;
-            ProcMesh.Visual(mesh, mat, go.transform, Vector3.zero, 1f);
+            var body = ProcMesh.Visual(mesh, mat, go.transform, Vector3.zero, 1f);
             Mesh gear = GearFor(kind);
             if (gear != null) ProcMesh.Visual(gear, ProcMesh.Metal(), go.transform, Vector3.zero, 1f);
+            if (fly)
+            {
+                float slim = kind == UnitKind.Gunship ? 0.62f : kind == UnitKind.Bomber ? 0.7f : 0.58f;
+                body.transform.localScale = Vector3.one * slim;
+                if (body.transform.parent.childCount > 1)
+                    body.transform.parent.GetChild(1).localScale = Vector3.one * slim;
+            }
+            var ringGo = ProcMesh.Visual(ProcMesh.CubeMesh(), ProcMesh.MakeLit(new Color(0.95f, 0.82f, 0.35f), 0.1f, 0.4f), go.transform, new Vector3(0f, 0.05f, 0f), 1f);
+            ringGo.transform.localScale = new Vector3(0.7f, 0.04f, 0.7f);
+            ringGo.SetActive(false);
+            soldier.ring = ringGo.transform;
             soldiers.Add(soldier);
             return true;
         }
@@ -500,6 +587,7 @@ namespace Yonkers
             if (kind == UnitKind.Scout) return ProcMesh.ScoutGearMesh();
             if (kind == UnitKind.Gunship) return ProcMesh.GunshipGearMesh();
             if (kind == UnitKind.Fighter) return ProcMesh.FighterGearMesh();
+            if (kind == UnitKind.Bomber) return ProcMesh.BomberGearMesh();
             return null;
         }
 
@@ -508,6 +596,9 @@ namespace Yonkers
             if (kind == UnitKind.Scout) return ProcMesh.ScoutMesh();
             if (kind == UnitKind.Gunship) return ProcMesh.GunshipMesh();
             if (kind == UnitKind.Fighter) return ProcMesh.FighterMesh();
+            if (kind == UnitKind.Bomber) return ProcMesh.BomberMesh();
+            if (kind == UnitKind.Mortar) return ProcMesh.MortarMesh();
+            if (kind == UnitKind.Engineer) return ProcMesh.EngineerMesh();
             if (kind == UnitKind.Artillery) return ProcMesh.ArtilleryMesh();
             if (kind == UnitKind.Tank) return ProcMesh.TankMesh();
             if (kind == UnitKind.Rifle && FactionCatalog.Role(FactionCatalog.Active()) == FactionRole.Ground) return ProcMesh.RifleMeshB();
@@ -581,8 +672,186 @@ namespace Yonkers
                     soldiers.RemoveAt(i);
                     continue;
                 }
+                if (s.ring != null && s.ring.gameObject.activeSelf != s.selected)
+                    s.ring.gameObject.SetActive(s.selected);
                 s.Tick(dt);
             }
+            FlushPaths();
+        }
+
+        GameObject[] marks;
+
+        public int SelectedCount()
+        {
+            int n = 0;
+            for (int i = 0; i < soldiers.Count; i++)
+                if (soldiers[i] != null && soldiers[i].selected && soldiers[i].health.current > 0f) n++;
+            return n;
+        }
+
+        public void ClearSelection()
+        {
+            for (int i = 0; i < soldiers.Count; i++)
+                if (soldiers[i] != null) soldiers[i].selected = false;
+        }
+
+        public Soldier Pick(int x, int z)
+        {
+            if (board == null) return null;
+            Vector3 c = board.Center(x, z);
+            float best = 1.35f;
+            Soldier pick = null;
+            for (int i = 0; i < soldiers.Count; i++)
+            {
+                Soldier s = soldiers[i];
+                if (s == null || s.health.current <= 0f) continue;
+                float d = Flat(c, s.transform.position);
+                if (d < best)
+                {
+                    best = d;
+                    pick = s;
+                }
+            }
+            return pick;
+        }
+
+        public void Select(Soldier soldier, bool add)
+        {
+            if (!add) ClearSelection();
+            if (soldier == null) return;
+            soldier.selected = true;
+        }
+
+        public void BoxSelect(Rect screen, bool add)
+        {
+            if (!add) ClearSelection();
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            for (int i = 0; i < soldiers.Count; i++)
+            {
+                Soldier s = soldiers[i];
+                if (s == null || s.health.current <= 0f) continue;
+                Vector3 sp = cam.WorldToScreenPoint(s.transform.position);
+                if (sp.z < 0f) continue;
+                if (screen.Contains(new Vector2(sp.x, sp.y))) s.selected = true;
+            }
+        }
+
+        public void SetStance(Stance stance)
+        {
+            for (int i = 0; i < soldiers.Count; i++)
+            {
+                Soldier s = soldiers[i];
+                if (s == null || !s.selected) continue;
+                s.stance = stance;
+                if (stance == Stance.Hold) s.ordered = false;
+            }
+        }
+
+        public void OrderSelected(int x, int z)
+        {
+            if (board == null || !board.WalkableCell(x, z)) return;
+            int n = 0;
+            for (int i = 0; i < soldiers.Count; i++)
+            {
+                Soldier s = soldiers[i];
+                if (s == null || !s.selected || s.health.current <= 0f) continue;
+                int ox = (n % 3) - 1;
+                int oz = (n / 3) - 1;
+                int dx = Mathf.Clamp(x + ox, 1, GameConfig.Width - 2);
+                int dz = Mathf.Clamp(z + oz, 1, GameConfig.Height - 2);
+                if (!board.WalkableCell(dx, dz)) { dx = x; dz = z; }
+                s.destX = dx;
+                s.destZ = dz;
+                s.hold = board.Center(dx, dz);
+                s.hold.y = board.SurfaceY(dx, dz);
+                s.ordered = !s.flying;
+                s.needsPath = !s.flying;
+                n++;
+            }
+            if (n > 0 && GameRoot.I != null && GameRoot.I.fx != null) GameRoot.I.fx.Ui();
+            EnsureMarks();
+        }
+
+        public void Reveal(FogGrid fog)
+        {
+            if (fog == null || board == null) return;
+            for (int i = 0; i < soldiers.Count; i++)
+            {
+                Soldier s = soldiers[i];
+                if (s == null || s.health.current <= 0f) continue;
+                int x, z;
+                if (!board.WorldToCell(s.transform.position, out x, out z)) continue;
+                int radius = 7 + SkillTree.SightBonus();
+                if (s.kind == UnitKind.Scout) radius = 14 + SkillTree.SightBonus();
+                else if (FactionCatalog.Flies(s.kind)) radius = 11;
+                fog.Reveal(x, z, radius);
+            }
+        }
+
+        public void FlushPaths()
+        {
+            int budget = 6;
+            for (int i = 0; i < soldiers.Count && budget > 0; i++)
+            {
+                Soldier s = soldiers[i];
+                if (s == null || !s.needsPath || s.flying) continue;
+                s.needsPath = false;
+                budget--;
+                int x, z;
+                if (!board.WorldToCell(s.transform.position, out x, out z)) continue;
+                int len = Pathfinder.Search(board, x, z, s.destX, s.destZ, s.path, s.path.Length);
+                s.pathCount = len;
+                s.pathCursor = 0;
+                if (len == 0) s.ordered = false;
+            }
+        }
+
+        void EnsureMarks()
+        {
+            if (marks != null) return;
+            marks = new GameObject[12];
+            for (int i = 0; i < marks.Length; i++)
+            {
+                marks[i] = ProcMesh.Visual(ProcMesh.CubeMesh(), ProcMesh.MakeLit(new Color(0.95f, 0.78f, 0.28f, 0.8f), 0f, 0.3f), transform, Vector3.zero, 1f);
+                marks[i].transform.localScale = new Vector3(0.35f, 0.08f, 0.35f);
+                marks[i].SetActive(false);
+            }
+        }
+
+        public void Preview(int x, int z)
+        {
+            EnsureMarks();
+            int n = 0;
+            for (int i = 0; i < soldiers.Count; i++)
+            {
+                Soldier s = soldiers[i];
+                if (s == null || !s.selected || s.health.current <= 0f) continue;
+                if (n >= marks.Length) break;
+                int ox = (n % 3) - 1;
+                int oz = (n / 3) - 1;
+                int dx = Mathf.Clamp(x + ox, 1, GameConfig.Width - 2);
+                int dz = Mathf.Clamp(z + oz, 1, GameConfig.Height - 2);
+                Vector3 p = board.Center(dx, dz);
+                p.y = board.SurfaceY(dx, dz) + 0.12f;
+                marks[n].transform.position = p;
+                marks[n].SetActive(true);
+                n++;
+            }
+            for (int i = n; i < marks.Length; i++) marks[i].SetActive(false);
+        }
+
+        public void HidePreview()
+        {
+            if (marks == null) return;
+            for (int i = 0; i < marks.Length; i++) if (marks[i] != null) marks[i].SetActive(false);
+        }
+
+        static float Flat(Vector3 a, Vector3 b)
+        {
+            float dx = a.x - b.x;
+            float dz = a.z - b.z;
+            return Mathf.Sqrt(dx * dx + dz * dz);
         }
     }
 }

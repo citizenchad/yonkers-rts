@@ -8,6 +8,7 @@ namespace Yonkers
         public const byte SurfaceWater = 1;
         public const byte SurfaceDirt = 2;
         public const byte SurfaceCrop = 3;
+        public const byte SurfaceDitch = 4;
 
         public bool[] staticBlocked;
         public bool[] blocked;
@@ -15,6 +16,7 @@ namespace Yonkers
         public byte[] surface;
         // Reserved for a later under-layer. 0 means no tunnel. Shallow water is not deep enough to dig.
         public byte[] tunnel;
+        public byte[] trap;
 
         public int CellCount { get { return GameConfig.Width * GameConfig.Height; } }
 
@@ -26,6 +28,7 @@ namespace Yonkers
             height = new byte[n];
             surface = new byte[n];
             tunnel = new byte[n];
+            trap = new byte[n];
             for (int i = 0; i < n; i++) height[i] = 1;
         }
 
@@ -83,11 +86,10 @@ namespace Yonkers
 
         public bool InBuildZone(int x, int z)
         {
-            if (x < GameConfig.BuildMinX || x > GameConfig.BuildMaxX) return false;
-            if (z < GameConfig.BuildMinZ || z > GameConfig.BuildMaxZ) return false;
-            if (x >= GameConfig.CpX && x < GameConfig.CpX + GameConfig.CpW &&
-                z >= GameConfig.CpZ && z < GameConfig.CpZ + GameConfig.CpH) return false;
-            if (IsWater(x, z)) return false;
+            if (!GameConfig.HasBase) return false;
+            if (x < 2 || z < 2 || x >= GameConfig.Width - 2 || z >= GameConfig.Height - 2) return false;
+            if (IsCommand(x, z) || IsWater(x, z)) return false;
+            if (staticBlocked != null && staticBlocked[Index(x, z)]) return false;
             return true;
         }
 
@@ -147,6 +149,24 @@ namespace Yonkers
             if (surface[i] == SurfaceWater) return false;
             if (height[i] <= 0) return false;
             height[i]--;
+            return true;
+        }
+
+        public bool ClearCell(int x, int z)
+        {
+            if (!InBounds(x, z) || IsCommand(x, z) || height == null) return false;
+            int i = Index(x, z);
+            surface[i] = SurfaceDirt;
+            height[i] = 1;
+            return true;
+        }
+
+        public bool Ditch(int x, int z)
+        {
+            if (!InBounds(x, z) || IsCommand(x, z) || IsWater(x, z) || height == null) return false;
+            int i = Index(x, z);
+            if (height[i] > 0) height[i]--;
+            surface[i] = SurfaceDitch;
             return true;
         }
     }

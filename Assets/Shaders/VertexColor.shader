@@ -1,5 +1,10 @@
 Shader "Yonkers/VertexColor"
 {
+    Properties
+    {
+        _FogOn ("Fog", Float) = 0
+        _FogMap ("Fog Map", 2D) = "white" {}
+    }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "Queue" = "Geometry" }
@@ -15,6 +20,9 @@ Shader "Yonkers/VertexColor"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
+
+            sampler2D _FogMap;
+            float _FogOn;
 
             struct appdata
             {
@@ -54,6 +62,15 @@ Shader "Yonkers/VertexColor"
                 float up = saturate(n.y);
                 albedo *= light;
                 albedo += float3(0.16, 0.07, 0.02) * up * i.color.r;
+                if (_FogOn > 0.5)
+                {
+                    float2 uv = i.worldPos.xz / float2(56.0, 68.0);
+                    float shade = tex2D(_FogMap, uv).r;
+                    if (shade < 0.12)
+                        albedo = float3(0.015, 0.01, 0.025);
+                    else
+                        albedo = lerp(albedo * float3(0.42, 0.36, 0.32), albedo, smoothstep(0.35, 0.92, shade));
+                }
                 fixed4 col = fixed4(albedo, 1);
                 UNITY_APPLY_FOG(i.fogCoord, col);
                 return col;

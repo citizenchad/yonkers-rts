@@ -26,6 +26,15 @@ namespace Yonkers
         public int volumeSet;
         public int mapPreset;
         public int mapSeed;
+        public int baseX;
+        public int baseZ;
+        public int baseSet;
+        public int engRank;
+        public int airRank;
+        public int scoutRank;
+        public int logisticsRank;
+        public int edgeOff;
+        public int fogOff;
     }
 
     public class MetaProgress
@@ -41,6 +50,15 @@ namespace Yonkers
         public float volume { get { return data.volume; } set { data.volume = value; } }
         public int mapPreset { get { return data.mapPreset; } set { data.mapPreset = value; } }
         public int mapSeed { get { return data.mapSeed; } set { data.mapSeed = value; } }
+        public int baseX { get { return data.baseX; } set { data.baseX = value; } }
+        public int baseZ { get { return data.baseZ; } set { data.baseZ = value; } }
+        public int baseSet { get { return data.baseSet; } set { data.baseSet = value; } }
+        public int engRank { get { return data.engRank; } set { data.engRank = value; } }
+        public int airRank { get { return data.airRank; } set { data.airRank = value; } }
+        public int scoutRank { get { return data.scoutRank; } set { data.scoutRank = value; } }
+        public int logisticsRank { get { return data.logisticsRank; } set { data.logisticsRank = value; } }
+        public int edgeOff { get { return data.edgeOff; } set { data.edgeOff = value; } }
+        public int fogOff { get { return data.fogOff; } set { data.fogOff = value; } }
         public bool HasProfile { get { return data.profile == 1 && data.faction >= 0 && data.faction < FactionCatalog.Count; } }
 
         public static bool FileExists()
@@ -70,6 +88,10 @@ namespace Yonkers
             }
             meta.data.supplyRank = Mathf.Clamp(meta.data.supplyRank, 0, 3);
             meta.data.gunneryRank = Mathf.Clamp(meta.data.gunneryRank, 0, 3);
+            meta.data.engRank = Mathf.Clamp(meta.data.engRank, 0, 3);
+            meta.data.airRank = Mathf.Clamp(meta.data.airRank, 0, 3);
+            meta.data.scoutRank = Mathf.Clamp(meta.data.scoutRank, 0, 3);
+            meta.data.logisticsRank = Mathf.Clamp(meta.data.logisticsRank, 0, 3);
             if (meta.data.scrap < 0) meta.data.scrap = 0;
             if (meta.data.volumeSet == 0 || meta.data.volume <= 0f) meta.data.volume = 0.8f;
             meta.data.volume = Mathf.Clamp(meta.data.volume, 0.05f, 1f);
