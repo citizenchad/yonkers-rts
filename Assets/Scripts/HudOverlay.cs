@@ -23,7 +23,7 @@ namespace Yonkers
         {
             if (GameRoot.I == null || GameRoot.I.phase != RunPhase.Combat) return false;
             float s = Mathf.Max(1f, Screen.height / 720f);
-            if (guiMouse.y < 116f * s) return true;
+            if (guiMouse.y < 132f * s) return true;
             if (guiMouse.y > Screen.height - 132f * s) return true;
             Rect drone = new Rect(Screen.width - 208f * s, Screen.height - 132f * s - 188f * s, 196f * s, 176f * s);
             return drone.Contains(guiMouse);
@@ -46,21 +46,29 @@ namespace Yonkers
         {
             GameRoot root = GameRoot.I;
             Horde horde = root.horde;
-            Rect top = R(12, 10, 340, 64);
+            Rect top = R(12, 10, 360, 78);
             Panel(top);
-            Label(new Rect(top.x + 12f * scale, top.y + 6f * scale, top.width, 24f * scale), "YONKERS  WAVE " + horde.DisplayWave + " / 5", text);
-            string next = horde.IsWaiting ? "NEXT " + Clock(horde.TimeUntilNext) : horde.spawning ? "INBOUND " + horde.Inbound : "CLEAR THE STREET";
-            Label(new Rect(top.x + 12f * scale, top.y + 32f * scale, top.width, 22f * scale), next, small);
+            Label(new Rect(top.x + 12f * scale, top.y + 6f * scale, top.width, 22f * scale), "YONKERS  WAVE " + horde.DisplayWave + " / 5", text);
+            if (horde.IsWaiting)
+            {
+                Button(new Rect(top.x + 12f * scale, top.y + 32f * scale, top.width - 24f * scale, 36f * scale),
+                    "NEXT WAVE  " + Clock(horde.TimeUntilNext), true, delegate { horde.CallNext(); });
+            }
+            else
+            {
+                string next = horde.spawning ? "INBOUND  " + horde.Inbound : "HOLD THE YARD";
+                Label(new Rect(top.x + 12f * scale, top.y + 36f * scale, top.width, 22f * scale), next, small);
+            }
 
             Rect contacts = new Rect(Screen.width - 250f * scale, 10f * scale, 236f * scale, 64f * scale);
             Panel(contacts);
             Label(new Rect(contacts.x + 12f * scale, contacts.y + 4f * scale, contacts.width, 18f * scale), "CONTACTS", small);
             Label(new Rect(contacts.x + 12f * scale, contacts.y + 22f * scale, contacts.width, 34f * scale), horde.Alive.ToString("000"), big);
 
-            Rect obj = R(12, 80, 340, 28);
+            Rect obj = R(12, 96, 340, 28);
             Panel(obj);
             float frac = root.defenses != null ? root.defenses.CpFraction : 0f;
-            Label(new Rect(obj.x + 8f * scale, obj.y + 4f * scale, 90f * scale, 20f * scale), "OBJECTIVE", small);
+            Label(new Rect(obj.x + 8f * scale, obj.y + 4f * scale, 90f * scale, 20f * scale), "POST", small);
             Rect bar = new Rect(obj.x + 100f * scale, obj.y + 8f * scale, 220f * scale, 12f * scale);
             Fill(bar, new Color(0.2f, 0.08f, 0.08f, 0.9f));
             Fill(new Rect(bar.x, bar.y, bar.width * frac, bar.height), frac < 0.35f ? ArtPalette.Alert : ArtPalette.Hud);
@@ -84,7 +92,7 @@ namespace Yonkers
             Label(new Rect(drone.x + 8f * scale, drone.y + 4f * scale, 80f * scale, 18f * scale), "DRONE", small);
             if (mini != null)
             {
-                GUI.color = new Color(0.72f, 1f, 0.62f, 1f);
+                GUI.color = new Color(0.95f, 0.78f, 0.48f, 1f);
                 GUI.DrawTexture(new Rect(drone.x + 8f * scale, drone.y + 24f * scale, drone.width - 16f * scale, drone.height - 32f * scale), mini);
                 GUI.color = Color.white;
             }
@@ -113,7 +121,7 @@ namespace Yonkers
             Label(new Rect(card.x, card.y + 18f * scale, card.width, 48f * scale), "YONKERS", big);
             big.alignment = TextAnchor.UpperLeft;
             small.alignment = TextAnchor.MiddleCenter;
-            Label(new Rect(card.x, card.y + 68f * scale, card.width, 22f * scale), "HOLD THE BLOCK", small);
+            Label(new Rect(card.x, card.y + 68f * scale, card.width, 22f * scale), "HOLD THE FARM", small);
             small.alignment = TextAnchor.UpperLeft;
             Label(new Rect(card.x + 24f * scale, card.y + 100f * scale, card.width - 40f, 22f * scale), "SCRAP " + meta.scrap + "    BEST WAVE " + meta.bestWave + "    RUNS " + meta.runs, text);
 
@@ -132,7 +140,7 @@ namespace Yonkers
             if (Button(new Rect(card.x + 24f * scale, card.y + 360f * scale, card.width - 48f * scale, 52f * scale), "DEPLOY", true, null))
                 root.StartRun();
             Label(new Rect(card.x + 24f * scale, card.y + 424f * scale, card.width - 40f, 70f * scale),
-                "WASD or middle mouse pans. Wheel zooms.\nLeft click builds. H sets a hold. Units chase nearby threats.\nRight click cancels. M mutes. Hold the post for 5 waves.", small);
+                "WASD or middle mouse pans. Wheel zooms.\nSeal the yard. H sets a hold. Space calls the next wave.\nRight click cancels. M mutes. Keep the post alive for 5 waves.", small);
         }
 
         void DrawEnd()

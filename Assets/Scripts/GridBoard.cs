@@ -14,13 +14,6 @@ namespace Yonkers
             int n = CellCount;
             staticBlocked = new bool[n];
             blocked = new bool[n];
-            for (int z = 0; z < GameConfig.Height; z++)
-            {
-                for (int x = 0; x < GameConfig.Width; x++)
-                {
-                    if (!GameConfig.IsStreet(x, z)) BlockStatic(x, z);
-                }
-            }
         }
 
         public int Index(int x, int z) { return z * GameConfig.Width + x; }
@@ -67,7 +60,7 @@ namespace Yonkers
 
         public bool InBuildZone(int x, int z)
         {
-            if (x < GameConfig.StreetMinX || x > GameConfig.StreetMaxX) return false;
+            if (x < GameConfig.BuildMinX || x > GameConfig.BuildMaxX) return false;
             if (z < GameConfig.BuildMinZ || z > GameConfig.BuildMaxZ) return false;
             if (x >= GameConfig.CpX && x < GameConfig.CpX + GameConfig.CpW &&
                 z >= GameConfig.CpZ && z < GameConfig.CpZ + GameConfig.CpH) return false;

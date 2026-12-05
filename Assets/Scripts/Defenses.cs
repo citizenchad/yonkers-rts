@@ -61,10 +61,17 @@ namespace Yonkers
         {
             board = grid;
             command = CreatePost();
-            for (int x = GameConfig.StreetMinX; x <= GameConfig.StreetMaxX; x++)
+            for (int x = GameConfig.YardMinX; x <= GameConfig.YardMaxX; x++)
             {
-                if (x >= 16 && x <= 18) continue;
-                PlaceWall(x, GameConfig.WallLineZ, true);
+                if (x >= GameConfig.CpX && x < GameConfig.CpX + GameConfig.CpW) continue;
+                PlaceWall(x, GameConfig.YardMinZ, true);
+                PlaceWall(x, GameConfig.YardMaxZ, true);
+            }
+            for (int z = GameConfig.YardMinZ + 1; z <= GameConfig.YardMaxZ - 1; z++)
+            {
+                if (z >= GameConfig.CpZ && z < GameConfig.CpZ + GameConfig.CpH) continue;
+                PlaceWall(GameConfig.YardMinX, z, true);
+                PlaceWall(GameConfig.YardMaxX, z, true);
             }
             Touch();
         }

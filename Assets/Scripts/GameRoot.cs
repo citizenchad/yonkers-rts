@@ -62,7 +62,7 @@ namespace Yonkers
             hud.mini = miniTex;
             phase = RunPhase.Menu;
             RefreshFlow();
-            cam.Snap(board.Center(18, 9));
+            cam.Snap(BaseFocus());
         }
 
         void Update()
@@ -94,7 +94,7 @@ namespace Yonkers
             phase = RunPhase.Combat;
             RefreshFlow();
             if (build != null) build.mode = BuildMode.Wall;
-            cam.Snap(board.Center(18, 9));
+            cam.Snap(BaseFocus());
         }
 
         public void EndRun(bool victory)
@@ -147,6 +147,14 @@ namespace Yonkers
             return true;
         }
 
+        static Vector3 BaseFocus()
+        {
+            return new Vector3(
+                (GameConfig.CpX + GameConfig.CpW * 0.5f) * GameConfig.Cell,
+                0f,
+                (GameConfig.CpZ + GameConfig.CpH * 0.5f) * GameConfig.Cell);
+        }
+
         void CreateCameras()
         {
             Camera[] existing = FindObjectsOfType<Camera>();
@@ -172,7 +180,7 @@ namespace Yonkers
             mini.transform.position = new Vector3(GameConfig.Width * 0.5f, 50f, GameConfig.Height * 0.5f);
             mini.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             mini.clearFlags = CameraClearFlags.SolidColor;
-            mini.backgroundColor = new Color(0.04f, 0.06f, 0.04f);
+            mini.backgroundColor = new Color(0.20f, 0.12f, 0.10f);
             mini.targetTexture = miniTex;
             mini.depth = camera.depth - 1;
             miniGo.AddComponent<DroneFog>();

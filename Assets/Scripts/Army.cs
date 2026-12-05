@@ -14,6 +14,7 @@ namespace Yonkers
         public float retarget;
         public float speed = 3f;
         public float leash = 12f;
+        public float dust;
         public Vector3 hold;
         public Vector3 aidPoint;
         public ZombieAgent target;
@@ -131,6 +132,12 @@ namespace Yonkers
             wish += army.PushFrom(this) * 2.2f;
             wish.y = 0f;
             if (wish.sqrMagnitude < 0.0001f) return;
+            dust -= dt;
+            if (dust <= 0f && GameRoot.I != null && GameRoot.I.fx != null)
+            {
+                dust = 0.4f;
+                GameRoot.I.fx.Puff(transform.position, new Color(0.48f, 0.38f, 0.24f, 0.4f));
+            }
             wish.Normalize();
             transform.rotation = Quaternion.LookRotation(wish);
             float step = Mathf.Min(speed * dt, dist);
@@ -198,7 +205,7 @@ namespace Yonkers
 
         public bool CanHold(int x, int z)
         {
-            return board != null && board.WalkableCell(x, z) && GameConfig.IsStreet(x, z);
+            return board != null && board.WalkableCell(x, z);
         }
 
         public void SetHold(int x, int z)

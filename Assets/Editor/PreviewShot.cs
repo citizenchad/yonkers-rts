@@ -22,7 +22,7 @@ namespace Yonkers.EditorTools
             cam.fieldOfView = 32f;
             cam.nearClipPlane = 0.2f;
             cam.farClipPlane = 140f;
-            Vector3 focus = board.Center(18, 14);
+            Vector3 focus = new Vector3(18f, 0f, 22f);
             Quaternion rot = Quaternion.Euler(36f, 45f, 0f);
             camGo.transform.rotation = rot;
             camGo.transform.position = focus - rot * Vector3.forward * 48f;

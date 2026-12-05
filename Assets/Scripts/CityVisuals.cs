@@ -1,214 +1,280 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Yonkers
 {
     public class CityVisuals : MonoBehaviour
     {
-        static readonly int[] Cars =
+        static readonly int[] Trees =
         {
-            13, 16, 20, 18, 15, 22, 22, 27, 14, 31, 21, 34, 18, 37, 12, 29, 23, 25
+            3, 8, 7, 5, 5, 12, 8, 32, 4, 37, 9, 40,
+            28, 6, 32, 10, 33, 31, 27, 37, 31, 41,
+            14, 5, 22, 8, 14, 38, 23, 40
         };
 
         public void Build(GridBoard board)
         {
-            var root = new GameObject("City");
+            var root = new GameObject("Farm");
             root.transform.SetParent(transform, false);
 
-            var asphalt = ProcMesh.MakeLit(ArtPalette.Asphalt, 0.05f, 0.18f);
-            var sidewalk = ProcMesh.MakeLit(ArtPalette.Sidewalk, 0.02f, 0.08f);
-            var mark = ProcMesh.MakeLit(new Color(0.75f, 0.75f, 0.7f), 0f, 0.05f);
-            var taxi = ProcMesh.MakeLit(ArtPalette.Taxi, 0.1f, 0.3f);
-            var darkCar = ProcMesh.MakeLit(new Color(0.12f, 0.13f, 0.15f), 0.2f, 0.25f);
-            var busMat = ProcMesh.MakeLit(new Color(0.18f, 0.22f, 0.28f), 0.15f, 0.2f);
-            Texture2D windows = MakeWindows();
-            var facade = ProcMesh.MakeLit(Color.white, 0.02f, 0.08f);
-            facade.mainTexture = windows;
-            if (facade.HasProperty("_EmissionColor"))
+            Texture2D grassTex = Speckle(new Color(0.24f, 0.32f, 0.14f), new Color(0.16f, 0.22f, 0.09f), new Color(0.34f, 0.30f, 0.14f));
+            Texture2D dirtTex = Speckle(new Color(0.36f, 0.26f, 0.16f), new Color(0.24f, 0.16f, 0.10f), new Color(0.48f, 0.36f, 0.20f));
+            Texture2D cropTex = Rows(new Color(0.55f, 0.48f, 0.16f), new Color(0.28f, 0.18f, 0.10f));
+            var grass = Textured(grassTex, new Vector2(10f, 12f));
+            var dirt = Textured(dirtTex, new Vector2(6f, 2f));
+            var crop = Textured(cropTex, new Vector2(4f, 4f));
+            var yard = Textured(dirtTex, new Vector2(3f, 3f));
+            var wood = ProcMesh.MakeLit(new Color(0.34f, 0.24f, 0.14f), 0.02f, 0.12f);
+            var barn = ProcMesh.MakeLit(new Color(0.48f, 0.16f, 0.12f), 0.04f, 0.16f);
+            var canopy = ProcMesh.MakeLit(new Color(0.18f, 0.28f, 0.12f), 0.02f, 0.08f);
+            var wheat = ProcMesh.MakeLit(new Color(0.72f, 0.62f, 0.22f), 0.02f, 0.1f);
+            var hay = ProcMesh.MakeLit(new Color(0.62f, 0.48f, 0.18f), 0.02f, 0.1f);
+
+            Quad(root.transform, "Ground", grass, new Vector3(18f, 0f, 22f), new Vector3(40f, 1f, 48f));
+            Field(root.transform, crop, wheat, 1f, 15f, 1f, 13f, 11);
+            Field(root.transform, crop, wheat, 20f, 35f, 1f, 13f, 17);
+            Field(root.transform, crop, wheat, 1f, 15f, 30f, 43f, 23);
+            Field(root.transform, crop, wheat, 20f, 35f, 30f, 43f, 29);
+
+            Quad(root.transform, "RoadNS", dirt, new Vector3(18f, 0.03f, 7f), new Vector3(4f, 1f, 14f));
+            Quad(root.transform, "RoadNS2", dirt, new Vector3(18f, 0.03f, 36.5f), new Vector3(4f, 1f, 15f));
+            Quad(root.transform, "RoadEW", dirt, new Vector3(5f, 0.03f, 22f), new Vector3(10f, 1f, 4.2f));
+            Quad(root.transform, "RoadEW2", dirt, new Vector3(31f, 0.03f, 22f), new Vector3(10f, 1f, 4.2f));
+            Quad(root.transform, "Yard", yard,
+                new Vector3((GameConfig.BuildMinX + GameConfig.BuildMaxX + 1) * 0.5f, 0.04f, (GameConfig.BuildMinZ + GameConfig.BuildMaxZ + 1) * 0.5f),
+                new Vector3(GameConfig.BuildMaxX - GameConfig.BuildMinX + 1.4f, 1f, GameConfig.BuildMaxZ - GameConfig.BuildMinZ + 1.4f));
+
+            var posts = new List<ProcMesh.Stamp>();
+            var rails = new List<ProcMesh.Stamp>();
+            FenceRow(board, posts, rails, true, 14, 2, 33);
+            FenceRow(board, posts, rails, true, 29, 2, 33);
+            FenceRow(board, posts, rails, false, 10, 2, 41);
+            FenceRow(board, posts, rails, false, 25, 2, 41);
+            DropBake(root.transform, "FencePosts", wood, posts);
+            DropBake(root.transform, "FenceRails", wood, rails);
+
+            var trunk = ProcMesh.MakeLit(new Color(0.28f, 0.18f, 0.1f), 0.05f, 0.1f);
+            for (int i = 0; i < Trees.Length; i += 2)
             {
-                facade.EnableKeyword("_EMISSION");
-                facade.SetTexture("_EmissionMap", windows);
-                facade.SetColor("_EmissionColor", new Color(0.85f, 0.55f, 0.22f));
-            }
-            var roof = ProcMesh.MakeLit(ArtPalette.Roof, 0.05f, 0.1f);
-
-            Quad(root.transform, "Avenue", asphalt,
-                new Vector3((GameConfig.StreetMinX + GameConfig.StreetMaxX + 1) * 0.5f, 0.02f, GameConfig.Height * 0.5f),
-                new Vector3(GameConfig.StreetMaxX - GameConfig.StreetMinX + 1, 1f, GameConfig.Height));
-
-            Quad(root.transform, "WestWalk", sidewalk,
-                new Vector3(10.5f, 0.05f, GameConfig.Height * 0.5f),
-                new Vector3(1f, 1f, GameConfig.Height));
-            Quad(root.transform, "EastWalk", sidewalk,
-                new Vector3(25.5f, 0.05f, GameConfig.Height * 0.5f),
-                new Vector3(1f, 1f, GameConfig.Height));
-
-            Quad(root.transform, "CrossWest", asphalt,
-                new Vector3(5f, 0.03f, 21.5f), new Vector3(10f, 1f, 5f));
-            Quad(root.transform, "CrossEast", asphalt,
-                new Vector3(31f, 0.03f, 21.5f), new Vector3(10f, 1f, 5f));
-
-            for (int z = 14; z < 40; z += 3)
-            {
-                Quad(root.transform, "Lane", mark,
-                    new Vector3(18f, 0.04f, z + 0.5f),
-                    new Vector3(0.12f, 1f, 1.1f));
-            }
-
-            BuildSide(root.transform, facade, roof, 0, 9, true);
-            BuildSide(root.transform, facade, roof, 26, 35, false);
-            Prop(root.transform, roof, new Vector3(10.15f, 0.35f, 8f), new Vector3(0.7f, 0.55f, 0.7f));
-            Prop(root.transform, roof, new Vector3(25.85f, 0.4f, 15f), new Vector3(0.9f, 0.7f, 0.55f));
-            Prop(root.transform, darkCar, new Vector3(10.2f, 0.3f, 33f), new Vector3(0.8f, 0.4f, 1.5f));
-
-            for (int i = 0; i < Cars.Length; i += 2)
-            {
-                int x = Cars[i];
-                int z = Cars[i + 1];
+                int x = Trees[i];
+                int z = Trees[i + 1];
+                if (board.InBuildZone(x, z)) continue;
                 board.BlockStatic(x, z);
-                DropCar(root.transform, board.Center(x, z), i % 4 == 0 ? taxi : darkCar, 18f * (i % 5));
+                var t = ProcMesh.Visual(ProcMesh.TreeMesh(), canopy, root.transform, Vector3.zero, 1f);
+                t.transform.position = board.Center(x, z);
+                t.transform.localScale = Vector3.one * (0.85f + (Hash(x, z) % 5) * 0.08f);
+                var bark = ProcMesh.Visual(ProcMesh.CubeMesh(), trunk, t.transform, new Vector3(0f, 0.7f, 0f), 1f);
+                bark.transform.localScale = new Vector3(0.22f, 1.4f, 0.22f);
             }
 
-            for (int x = 11; x <= 14; x++)
-            {
-                board.BlockStatic(x, 21);
-                board.BlockStatic(x, 20);
-            }
-            var bus = ProcMesh.Visual(ProcMesh.CubeMesh(), busMat, root.transform, Vector3.zero, 1f);
-            bus.name = "Bus";
-            bus.transform.position = new Vector3(13f, 0.7f, 21f);
-            bus.transform.localScale = new Vector3(4f, 1.3f, 1.7f);
+            Hay(board, root.transform, hay, 8, 11);
+            Hay(board, root.transform, hay, 27, 9);
+            Hay(board, root.transform, hay, 6, 34);
+            Hay(board, root.transform, hay, 29, 33);
 
-            for (int i = 0; i < 4; i++)
-            {
-                float z = 10f + i * 8f;
-                StreetLight(root.transform, new Vector3(10.2f, 0f, z));
-                StreetLight(root.transform, new Vector3(25.8f, 0f, z + 3f));
-            }
-
-            Smoke(root.transform, new Vector3(4f, 8f, 12f));
-            Smoke(root.transform, new Vector3(31f, 11f, 18f));
-            Smoke(root.transform, new Vector3(6f, 14f, 34f));
-            Smoke(root.transform, new Vector3(29f, 9f, 38f));
-            Smoke(root.transform, new Vector3(16f, 0.2f, 28f));
+            Barn(board, root.transform, barn, wood, 3, 4);
+            Silo(board, root.transform, wood, 31, 35);
+            Shed(board, root.transform, wood, barn, 30, 4);
 
             var zoneMat = new Material(Shader.Find("Legacy Shaders/Transparent/Diffuse"));
-            if (zoneMat.shader == null) zoneMat = ProcMesh.MakeLit(new Color(0.4f, 0.45f, 0.2f, 0.18f), 0f, 0f);
-            zoneMat.color = new Color(0.45f, 0.5f, 0.22f, 0.16f);
-            float zw = GameConfig.StreetMaxX - GameConfig.StreetMinX + 1;
+            if (zoneMat.shader == null) zoneMat = ProcMesh.MakeLit(new Color(0.45f, 0.4f, 0.2f, 0.12f), 0f, 0f);
+            zoneMat.color = new Color(0.55f, 0.42f, 0.18f, 0.12f);
+            float zw = GameConfig.BuildMaxX - GameConfig.BuildMinX + 1;
             float zd = GameConfig.BuildMaxZ - GameConfig.BuildMinZ + 1;
             Quad(root.transform, "BuildZone", zoneMat,
-                new Vector3(GameConfig.StreetMinX + zw * 0.5f, 0.045f, GameConfig.BuildMinZ + zd * 0.5f),
+                new Vector3(GameConfig.BuildMinX + zw * 0.5f, 0.06f, GameConfig.BuildMinZ + zd * 0.5f),
                 new Vector3(zw, 1f, zd));
 
-            var ground = ProcMesh.MakeLit(new Color(0.05f, 0.05f, 0.06f), 0f, 0.05f);
-            Quad(root.transform, "Ground", ground, new Vector3(18f, -0.05f, 22f), new Vector3(80f, 1f, 90f));
+            YardLight(root.transform, new Vector3(12.2f, 0f, 16.2f));
+            YardLight(root.transform, new Vector3(23.8f, 0f, 27.4f));
+            Smoke(root.transform, new Vector3(5.2f, 3.2f, 6.4f));
+            Smoke(root.transform, new Vector3(32.2f, 4.5f, 36.2f));
         }
 
-        static void BuildSide(Transform parent, Material facade, Material roof, int x0, int x1, bool west)
+        static void Field(Transform parent, Material soil, Material wheat, float x0, float x1, float z0, float z1, int seed)
         {
-            BuildRow(parent, facade, roof, x0, x1, west, true);
-            BuildRow(parent, facade, roof, x0, x1, west, false);
-        }
-
-        static void BuildRow(Transform parent, Material facade, Material roof, int x0, int x1, bool west, bool front)
-        {
-            int span = x1 - x0 + 1;
-            int z = 0;
-            while (z < GameConfig.Height)
+            float w = x1 - x0;
+            float d = z1 - z0;
+            Quad(parent, "Field", soil, new Vector3((x0 + x1) * 0.5f, 0.02f, (z0 + z1) * 0.5f), new Vector3(w, 1f, d));
+            var clumps = new List<ProcMesh.Stamp>();
+            for (int i = 0; i < 28; i++)
             {
-                if (GameConfig.IsCrossBand(z))
+                float x = x0 + 0.6f + Hash(seed, i) % 1000 / 1000f * (w - 1.2f);
+                float z = z0 + 0.6f + Hash(i, seed) % 1000 / 1000f * (d - 1.2f);
+                float h = 0.35f + (Hash(seed + i, 3) % 5) * 0.06f;
+                clumps.Add(new ProcMesh.Stamp
                 {
-                    z++;
-                    continue;
-                }
-                int width = front ? 2 + Hash(x0, z) % 3 : 3 + Hash(x0 + 1, z) % 2;
-                int guard = 0;
-                while (z + width < GameConfig.Height && GameConfig.IsCrossBand(z + width) && guard++ < 6)
-                    width--;
-                if (width < 2) { z++; continue; }
-                if (z + width > GameConfig.Height) width = GameConfig.Height - z;
-                int depth = front ? 3 + Hash(x0 + 3, z) % 3 : 3 + Hash(x0 + 5, z) % 2;
-                if (depth > span - 2) depth = span - 2;
-                if (depth < 2) depth = 2;
-                int floors = front ? 4 + Hash(x0 + 9, z) % 6 : 2 + Hash(x0 + 2, z) % 3;
-                if (front && z > 26) floors += 4;
-                float h = floors * 0.85f;
-                int cellX = front
-                    ? (west ? x1 - depth + 1 : x0)
-                    : (west ? x0 : x1 - depth + 1);
-                float w = depth;
-                float d = width;
-                float cx = cellX + w * 0.5f;
-                float cz = z + d * 0.5f;
-                Mesh unused;
-                Mesh mesh = ProcMesh.Building(w - 0.15f, h, d - 0.12f, out unused);
-                var go = new GameObject(front ? "Frontage" : "Rear");
-                go.transform.SetParent(parent, false);
-                go.transform.position = new Vector3(cx, 0f, cz);
-                var filter = go.AddComponent<MeshFilter>();
-                filter.sharedMesh = mesh;
-                var renderer = go.AddComponent<MeshRenderer>();
-                renderer.sharedMaterials = new Material[] { facade, roof };
-                int hat = Hash(x0, z + (front ? 4 : 9)) % 5;
-                if (hat == 0)
+                    pos = new Vector3(x, h * 0.5f, z),
+                    scale = new Vector3(0.18f, h, 0.18f),
+                    rot = Quaternion.Euler(0f, (Hash(i, seed) % 80), 0f)
+                });
+            }
+            DropBake(parent, "Wheat", wheat, clumps);
+        }
+
+        static void FenceRow(GridBoard board, List<ProcMesh.Stamp> posts, List<ProcMesh.Stamp> rails, bool horizontal, int fixedCoord, int a, int b)
+        {
+            for (int i = a; i <= b; i++)
+            {
+                int x = horizontal ? i : fixedCoord;
+                int z = horizontal ? fixedCoord : i;
+                bool road = (horizontal && x >= 16 && x <= 19) || (!horizontal && z >= 20 && z <= 23);
+                bool gap = Hash(x, z) % 5 == 0;
+                if (road || gap || board.InBuildZone(x, z)) continue;
+                board.BlockStatic(x, z);
+                Vector3 p = board.Center(x, z);
+                posts.Add(new ProcMesh.Stamp
                 {
-                    var box = ProcMesh.Visual(ProcMesh.CubeMesh(), roof, go.transform, new Vector3(0f, h + 0.35f, 0f), 1f);
-                    box.transform.localScale = new Vector3(0.7f, 0.55f, 0.7f);
-                }
-                else if (hat == 1)
-                {
-                    var tower = ProcMesh.Visual(ProcMesh.CubeMesh(), roof, go.transform, new Vector3(0.4f, h + 0.7f, -0.2f), 1f);
-                    tower.transform.localScale = new Vector3(0.35f, 1.3f, 0.35f);
-                }
-                else if (front && hat == 2)
-                {
-                    float face = west ? w * 0.5f + 0.05f : -w * 0.5f - 0.05f;
-                    var escape = ProcMesh.Visual(ProcMesh.CubeMesh(), ProcMesh.Metal(), go.transform, new Vector3(face, h * 0.45f, 0f), 1f);
-                    escape.transform.localScale = new Vector3(0.12f, 0.7f, d * 0.55f);
-                }
-                z += width;
+                    pos = p + Vector3.up * 0.45f,
+                    scale = new Vector3(0.1f, 0.9f, 0.1f),
+                    rot = Quaternion.identity
+                });
+                Vector3 rail = horizontal ? new Vector3(0.92f, 0.08f, 0.06f) : new Vector3(0.06f, 0.08f, 0.92f);
+                rails.Add(new ProcMesh.Stamp { pos = p + Vector3.up * 0.35f, scale = rail, rot = Quaternion.identity });
+                rails.Add(new ProcMesh.Stamp { pos = p + Vector3.up * 0.62f, scale = rail, rot = Quaternion.identity });
             }
         }
 
-        static void Prop(Transform parent, Material mat, Vector3 pos, Vector3 scale)
+        static void Hay(GridBoard board, Transform parent, Material mat, int x, int z)
         {
-            var go = ProcMesh.Visual(ProcMesh.CubeMesh(), mat, parent, Vector3.zero, 1f);
-            go.transform.position = pos;
-            go.transform.localScale = scale;
+            if (board.InBuildZone(x, z)) return;
+            board.BlockStatic(x, z);
+            Vector3 p = board.Center(x, z);
+            var a = ProcMesh.Visual(ProcMesh.CubeMesh(), mat, parent, Vector3.zero, 1f);
+            a.transform.position = p + new Vector3(0f, 0.28f, 0f);
+            a.transform.localScale = new Vector3(0.7f, 0.5f, 0.7f);
+            var b = ProcMesh.Visual(ProcMesh.CubeMesh(), mat, parent, Vector3.zero, 1f);
+            b.transform.position = p + new Vector3(0.15f, 0.7f, 0.05f);
+            b.transform.localScale = new Vector3(0.55f, 0.4f, 0.55f);
         }
 
-        static void DropCar(Transform parent, Vector3 pos, Material mat, float yaw)
+        static void Barn(GridBoard board, Transform parent, Material red, Material wood, int x, int z)
         {
-            var go = ProcMesh.Visual(ProcMesh.CubeMesh(), mat, parent, Vector3.zero, 1f);
-            go.name = "Car";
-            go.transform.position = pos + Vector3.up * 0.35f;
-            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            go.transform.localScale = new Vector3(0.7f, 0.45f, 1.3f);
+            for (int dz = 0; dz < 3; dz++)
+                for (int dx = 0; dx < 4; dx++)
+                    board.BlockStatic(x + dx, z + dz);
+            Vector3 p = new Vector3(x + 2f, 0f, z + 1.5f);
+            var body = ProcMesh.Visual(ProcMesh.CubeMesh(), red, parent, Vector3.zero, 1f);
+            body.transform.position = p + Vector3.up * 1.15f;
+            body.transform.localScale = new Vector3(3.6f, 2.2f, 2.6f);
+            var roof = ProcMesh.Visual(ProcMesh.CubeMesh(), wood, parent, Vector3.zero, 1f);
+            roof.transform.position = p + Vector3.up * 2.45f;
+            roof.transform.localScale = new Vector3(4f, 0.35f, 3f);
+            var door = ProcMesh.Visual(ProcMesh.CubeMesh(), wood, parent, Vector3.zero, 1f);
+            door.transform.position = p + new Vector3(0f, 0.7f, 1.32f);
+            door.transform.localScale = new Vector3(1.1f, 1.3f, 0.08f);
         }
 
-        static void StreetLight(Transform parent, Vector3 pos)
+        static void Silo(GridBoard board, Transform parent, Material mat, int x, int z)
+        {
+            board.BlockStatic(x, z);
+            board.BlockStatic(x + 1, z);
+            board.BlockStatic(x, z + 1);
+            board.BlockStatic(x + 1, z + 1);
+            var go = ProcMesh.Visual(ProcMesh.CylinderMesh(), mat, parent, Vector3.zero, 1f);
+            go.transform.position = new Vector3(x + 1f, 2.1f, z + 1f);
+            go.transform.localScale = new Vector3(1.6f, 2.1f, 1.6f);
+            var cap = ProcMesh.Visual(ProcMesh.CubeMesh(), mat, parent, Vector3.zero, 1f);
+            cap.transform.position = new Vector3(x + 1f, 4.3f, z + 1f);
+            cap.transform.localScale = new Vector3(1.3f, 0.35f, 1.3f);
+        }
+
+        static void Shed(GridBoard board, Transform parent, Material wood, Material red, int x, int z)
+        {
+            board.BlockStatic(x, z);
+            board.BlockStatic(x + 1, z);
+            var body = ProcMesh.Visual(ProcMesh.CubeMesh(), wood, parent, Vector3.zero, 1f);
+            body.transform.position = new Vector3(x + 1f, 0.7f, z + 0.5f);
+            body.transform.localScale = new Vector3(2.2f, 1.3f, 1.6f);
+            var roof = ProcMesh.Visual(ProcMesh.CubeMesh(), red, parent, Vector3.zero, 1f);
+            roof.transform.position = new Vector3(x + 1f, 1.5f, z + 0.5f);
+            roof.transform.localScale = new Vector3(2.5f, 0.2f, 1.9f);
+        }
+
+        static void YardLight(Transform parent, Vector3 pos)
         {
             var pole = ProcMesh.Visual(ProcMesh.CubeMesh(), ProcMesh.Metal(), parent, Vector3.zero, 1f);
-            pole.transform.position = pos + Vector3.up * 2.2f;
-            pole.transform.localScale = new Vector3(0.08f, 4.4f, 0.08f);
-            var lampMat = ProcMesh.MakeLit(new Color(1f, 0.75f, 0.4f), 0f, 0.4f);
+            pole.transform.position = pos + Vector3.up * 1.6f;
+            pole.transform.localScale = new Vector3(0.08f, 3.2f, 0.08f);
+            var lampMat = ProcMesh.MakeLit(new Color(1f, 0.72f, 0.35f), 0f, 0.4f);
             if (lampMat.HasProperty("_EmissionColor"))
             {
                 lampMat.EnableKeyword("_EMISSION");
-                lampMat.SetColor("_EmissionColor", new Color(1f, 0.6f, 0.25f));
+                lampMat.SetColor("_EmissionColor", new Color(1f, 0.55f, 0.2f) * 1.4f);
             }
             var lamp = ProcMesh.Visual(ProcMesh.CubeMesh(), lampMat, parent, Vector3.zero, 1f);
-            lamp.transform.position = pos + new Vector3(0f, 4.5f, 0.4f);
-            lamp.transform.localScale = new Vector3(0.35f, 0.12f, 0.7f);
-            var lightGo = new GameObject("Lamp");
+            lamp.transform.position = pos + Vector3.up * 3.3f;
+            lamp.transform.localScale = new Vector3(0.28f, 0.12f, 0.28f);
+            var lightGo = new GameObject("YardLight");
             lightGo.transform.SetParent(parent, false);
-            lightGo.transform.position = pos + Vector3.up * 4.3f;
+            lightGo.transform.position = pos + Vector3.up * 3.1f;
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(1f, 0.72f, 0.4f);
-            light.range = 8f;
-            light.intensity = 1.3f;
+            light.color = new Color(1f, 0.62f, 0.28f);
+            light.range = 9f;
+            light.intensity = 1.6f;
             light.shadows = LightShadows.None;
+        }
+
+        static void DropBake(Transform parent, string name, Material mat, List<ProcMesh.Stamp> stamps)
+        {
+            if (stamps == null || stamps.Count == 0) return;
+            var go = ProcMesh.Visual(ProcMesh.Bake(stamps), mat, parent, Vector3.zero, 1f);
+            go.name = name;
+        }
+
+        static Texture2D Speckle(Color a, Color b, Color c)
+        {
+            var tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Point;
+            tex.wrapMode = TextureWrapMode.Repeat;
+            for (int y = 0; y < 64; y++)
+            {
+                for (int x = 0; x < 64; x++)
+                {
+                    int h = Hash(x, y);
+                    Color col = h % 11 == 0 ? c : h % 3 == 0 ? b : a;
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        static Texture2D Rows(Color crop, Color soil)
+        {
+            var tex = new Texture2D(32, 32, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Point;
+            tex.wrapMode = TextureWrapMode.Repeat;
+            for (int y = 0; y < 32; y++)
+            {
+                bool row = (y % 4) >= 1 && (y % 4) <= 2;
+                for (int x = 0; x < 32; x++)
+                {
+                    bool tuft = row && Hash(x, y) % 4 != 0;
+                    tex.SetPixel(x, y, tuft ? crop : soil);
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        static Material Textured(Texture2D tex, Vector2 tile)
+        {
+            var mat = ProcMesh.MakeLit(Color.white, 0.02f, 0.08f);
+            mat.mainTexture = tex;
+            mat.mainTextureScale = tile;
+            return mat;
+        }
+
+        static void Quad(Transform parent, string name, Material mat, Vector3 pos, Vector3 scale)
+        {
+            var go = ProcMesh.Visual(ProcMesh.CubeMesh(), mat, parent, Vector3.zero, 1f);
+            go.name = name;
+            go.transform.position = pos;
+            go.transform.localScale = new Vector3(scale.x, 0.05f, scale.z);
+            var rend = go.GetComponent<Renderer>();
+            if (rend != null) rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         static void Smoke(Transform parent, Vector3 pos)
@@ -219,30 +285,22 @@ namespace Yonkers
             var ps = go.AddComponent<ParticleSystem>();
             var main = ps.main;
             main.loop = true;
-            main.startLifetime = 5f;
-            main.startSpeed = 0.55f;
-            main.startSize = 1.8f;
-            main.startColor = new Color(0.18f, 0.18f, 0.2f, 0.28f);
-            main.maxParticles = 40;
+            main.startLifetime = 4.5f;
+            main.startSpeed = 0.35f;
+            main.startSize = 0.8f;
+            main.startColor = new Color(0.22f, 0.18f, 0.16f, 0.22f);
+            main.maxParticles = 24;
             var emission = ps.emission;
-            emission.rateOverTime = 4f;
+            emission.rateOverTime = 3f;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 8f;
-            shape.radius = 0.2f;
+            shape.angle = 6f;
+            shape.radius = 0.12f;
             var velocity = ps.velocityOverLifetime;
             velocity.enabled = true;
             velocity.x = new ParticleSystem.MinMaxCurve(0f);
             velocity.z = new ParticleSystem.MinMaxCurve(0f);
-            velocity.y = new ParticleSystem.MinMaxCurve(0.8f);
-        }
-
-        static void Quad(Transform parent, string name, Material mat, Vector3 pos, Vector3 scale)
-        {
-            var go = ProcMesh.Visual(ProcMesh.CubeMesh(), mat, parent, Vector3.zero, 1f);
-            go.name = name;
-            go.transform.position = pos;
-            go.transform.localScale = new Vector3(scale.x, 0.05f, scale.z);
+            velocity.y = new ParticleSystem.MinMaxCurve(0.7f);
         }
 
         public static void ApplyAtmosphere(Camera cam)
@@ -250,10 +308,10 @@ namespace Yonkers
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = ArtPalette.Fog;
-            RenderSettings.fogStartDistance = 18f;
-            RenderSettings.fogEndDistance = 70f;
+            RenderSettings.fogStartDistance = 14f;
+            RenderSettings.fogEndDistance = 58f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.16f, 0.17f, 0.26f);
+            RenderSettings.ambientLight = new Color(0.28f, 0.20f, 0.22f);
             if (cam != null)
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
@@ -272,48 +330,27 @@ namespace Yonkers
                 sun.type = LightType.Directional;
             }
             sun.color = ArtPalette.Sun;
-            sun.intensity = 0.85f;
+            sun.intensity = 1.25f;
             sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(16f, -58f, 0f);
+            sun.transform.rotation = Quaternion.Euler(12f, -42f, 0f);
 
             var fillGo = new GameObject("Fill");
             var fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = ArtPalette.Fill;
-            fill.intensity = 0.48f;
+            fill.intensity = 0.42f;
             fill.shadows = LightShadows.None;
-            fill.transform.rotation = Quaternion.Euler(22f, 140f, 0f);
+            fill.transform.rotation = Quaternion.Euler(28f, 150f, 0f);
 
             var bounceGo = new GameObject("Bounce");
             var bounce = bounceGo.AddComponent<Light>();
             bounce.type = LightType.Directional;
-            bounce.color = new Color(0.55f, 0.28f, 0.16f);
-            bounce.intensity = 0.22f;
+            bounce.color = new Color(0.85f, 0.36f, 0.16f);
+            bounce.intensity = 0.38f;
             bounce.shadows = LightShadows.None;
-            bounce.transform.rotation = Quaternion.Euler(8f, 20f, 0f);
+            bounce.transform.rotation = Quaternion.Euler(6f, 18f, 0f);
             QualitySettings.antiAliasing = 0;
-            QualitySettings.pixelLightCount = 6;
-        }
-
-        static Texture2D MakeWindows()
-        {
-            var tex = new Texture2D(32, 64, TextureFormat.RGBA32, false);
-            tex.filterMode = FilterMode.Point;
-            tex.wrapMode = TextureWrapMode.Repeat;
-            var wall = new Color(0.30f, 0.28f, 0.31f);
-            var lit = new Color(0.95f, 0.72f, 0.32f);
-            var dark = new Color(0.06f, 0.07f, 0.1f);
-            for (int y = 0; y < 64; y++)
-            {
-                for (int x = 0; x < 32; x++)
-                {
-                    bool window = (x % 8) >= 2 && (x % 8) <= 5 && (y % 10) >= 3 && (y % 10) <= 7;
-                    bool on = window && Hash(x, y) % 3 == 0;
-                    tex.SetPixel(x, y, on ? lit : window ? dark : wall);
-                }
-            }
-            tex.Apply();
-            return tex;
+            QualitySettings.pixelLightCount = 8;
         }
 
         public static int Hash(int x, int z)

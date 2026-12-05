@@ -19,6 +19,7 @@ namespace Yonkers
         static Mesh tank;
         static Mesh tankB;
         static Mesh support;
+        static Mesh tree;
         static Material concrete;
         static Material olive;
         static Material oliveDark;
@@ -164,8 +165,11 @@ namespace Yonkers
         {
             if (wall != null) return wall;
             wall = Combine(
-                Part(new Vector3(0f, 0.28f, 0f), new Vector3(0.92f, 0.56f, 0.46f), Quaternion.identity),
-                Part(new Vector3(0f, 0.62f, 0f), new Vector3(0.72f, 0.22f, 0.36f), Quaternion.identity)
+                Part(new Vector3(0f, 0.22f, 0f), new Vector3(0.96f, 0.28f, 0.55f), Quaternion.identity),
+                Part(new Vector3(0f, 0.48f, 0f), new Vector3(0.9f, 0.26f, 0.48f), Quaternion.identity),
+                Part(new Vector3(0f, 0.7f, 0.02f), new Vector3(0.84f, 0.16f, 0.28f), Quaternion.identity),
+                Part(new Vector3(-0.4f, 0.55f, 0f), new Vector3(0.1f, 0.7f, 0.1f), Quaternion.identity),
+                Part(new Vector3(0.4f, 0.55f, 0f), new Vector3(0.1f, 0.7f, 0.1f), Quaternion.identity)
             );
             wall.name = "Wall";
             return wall;
@@ -175,9 +179,13 @@ namespace Yonkers
         {
             if (turret != null) return turret;
             turret = Combine(
-                Part(new Vector3(0f, 0.28f, 0f), new Vector3(0.9f, 0.36f, 0.9f), Quaternion.identity),
-                Part(new Vector3(0f, 0.62f, 0f), new Vector3(0.42f, 0.36f, 0.42f), Quaternion.identity),
-                Part(new Vector3(0f, 0.7f, 0.46f), new Vector3(0.1f, 0.1f, 0.7f), Quaternion.identity)
+                Part(new Vector3(0f, 0.16f, 0f), new Vector3(1.05f, 0.22f, 1.05f), Quaternion.identity),
+                Part(new Vector3(-0.42f, 0.38f, -0.32f), new Vector3(0.28f, 0.28f, 0.36f), Quaternion.identity),
+                Part(new Vector3(0.42f, 0.38f, -0.32f), new Vector3(0.28f, 0.28f, 0.36f), Quaternion.identity),
+                Part(new Vector3(0f, 0.58f, 0f), new Vector3(0.46f, 0.4f, 0.46f), Quaternion.identity),
+                Part(new Vector3(0f, 0.7f, 0.22f), new Vector3(0.34f, 0.28f, 0.08f), Quaternion.identity),
+                Part(new Vector3(0f, 0.68f, 0.55f), new Vector3(0.08f, 0.08f, 0.7f), Quaternion.identity),
+                Part(new Vector3(0.1f, 0.78f, 0.2f), new Vector3(0.04f, 0.16f, 0.04f), Quaternion.identity)
             );
             turret.name = "Turret";
             return turret;
@@ -187,11 +195,13 @@ namespace Yonkers
         {
             if (cannon != null) return cannon;
             cannon = Combine(
-                Part(new Vector3(0f, 0.22f, 0f), new Vector3(1.05f, 0.28f, 1.15f), Quaternion.identity),
-                Part(new Vector3(-0.38f, 0.32f, 0f), new Vector3(0.16f, 0.28f, 1.05f), Quaternion.identity),
-                Part(new Vector3(0.38f, 0.32f, 0f), new Vector3(0.16f, 0.28f, 1.05f), Quaternion.identity),
-                Part(new Vector3(0f, 0.62f, -0.05f), new Vector3(0.55f, 0.4f, 0.7f), Quaternion.identity),
-                Part(new Vector3(0f, 0.72f, 0.72f), new Vector3(0.16f, 0.16f, 1.35f), Quaternion.identity)
+                Part(new Vector3(0f, 0.2f, 0f), new Vector3(1.15f, 0.28f, 1.25f), Quaternion.identity),
+                Part(new Vector3(-0.48f, 0.34f, 0f), new Vector3(0.18f, 0.32f, 1.2f), Quaternion.identity),
+                Part(new Vector3(0.48f, 0.34f, 0f), new Vector3(0.18f, 0.32f, 1.2f), Quaternion.identity),
+                Part(new Vector3(0f, 0.62f, -0.12f), new Vector3(0.62f, 0.42f, 0.78f), Quaternion.identity),
+                Part(new Vector3(0f, 0.78f, 0.18f), new Vector3(0.5f, 0.36f, 0.08f), Quaternion.identity),
+                Part(new Vector3(0f, 0.74f, 0.85f), new Vector3(0.18f, 0.18f, 1.45f), Quaternion.identity),
+                Part(new Vector3(0f, 0.95f, -0.15f), new Vector3(0.08f, 0.28f, 0.08f), Quaternion.identity)
             );
             cannon.name = "Cannon";
             return cannon;
@@ -318,6 +328,40 @@ namespace Yonkers
                 mesh = CubeMesh(),
                 transform = Matrix4x4.TRS(pos, rot, scale)
             };
+        }
+
+        public struct Stamp
+        {
+            public Vector3 pos;
+            public Vector3 scale;
+            public Quaternion rot;
+        }
+
+        public static Mesh Bake(System.Collections.Generic.List<Stamp> stamps)
+        {
+            if (stamps == null || stamps.Count == 0) return CubeMesh();
+            var parts = new CombineInstance[stamps.Count];
+            for (int i = 0; i < stamps.Count; i++)
+            {
+                Stamp s = stamps[i];
+                parts[i] = Part(s.pos, s.scale, s.rot);
+            }
+            var mesh = Combine(parts);
+            mesh.name = "Baked";
+            return mesh;
+        }
+
+        public static Mesh TreeMesh()
+        {
+            if (tree != null) return tree;
+            tree = Combine(
+                Part(new Vector3(0f, 0.7f, 0f), new Vector3(0.22f, 1.4f, 0.22f), Quaternion.identity),
+                Part(new Vector3(0f, 1.7f, 0f), new Vector3(1.15f, 0.7f, 1.15f), Quaternion.identity),
+                Part(new Vector3(0.15f, 2.15f, -0.1f), new Vector3(0.75f, 0.55f, 0.75f), Quaternion.identity),
+                Part(new Vector3(-0.2f, 1.95f, 0.15f), new Vector3(0.55f, 0.4f, 0.55f), Quaternion.identity)
+            );
+            tree.name = "Tree";
+            return tree;
         }
 
         static Mesh Combine(params CombineInstance[] parts)

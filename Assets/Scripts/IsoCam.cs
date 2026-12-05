@@ -48,10 +48,8 @@ namespace Yonkers
             distance = Mathf.Clamp(distance - Input.GetAxis("Mouse ScrollWheel") * 20f, 28f, 64f);
             shake = Mathf.MoveTowards(shake, 0f, dt * 2.4f);
 
-            float maxX = GameConfig.Width - 4f;
-            float maxZ = GameConfig.Height - 4f;
-            focus.x = Mathf.Clamp(focus.x, 6f, maxX);
-            focus.z = Mathf.Clamp(focus.z, 2f, maxZ);
+            focus.x = Mathf.Clamp(focus.x, 4f, GameConfig.Width - 4f);
+            focus.z = Mathf.Clamp(focus.z, 4f, GameConfig.Height - 4f);
             focus.y = 0f;
             Apply();
         }

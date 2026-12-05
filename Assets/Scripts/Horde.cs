@@ -237,6 +237,17 @@ namespace Yonkers
             }
         }
 
+        public void CallNext()
+        {
+            if (!waiting || allSpawned || wave >= GameConfig.WaveCounts.Length) return;
+            waiting = false;
+            spawning = true;
+            spawned = 0;
+            spawnAcc = 0f;
+            if (GameRoot.I != null && GameRoot.I.hud != null)
+                GameRoot.I.hud.Banner("WAVE " + (wave + 1).ToString("00"));
+        }
+
         public void Init(GridBoard grid, FlowField field, Defenses defense, Army soldiers)
         {
             board = grid;
@@ -316,6 +327,7 @@ namespace Yonkers
         {
             if (GameRoot.I == null || GameRoot.I.phase != RunPhase.Combat) return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            if (waiting && Input.GetKeyDown(KeyCode.Space)) CallNext();
             if (waiting)
             {
                 timer += dt;
@@ -387,11 +399,20 @@ namespace Yonkers
 
         void SpawnOne(int waveIndex)
         {
-            int x = Random.Range(GameConfig.StreetMinX, GameConfig.StreetMaxX + 1);
-            for (int attempt = 0; attempt < 8 && !board.WalkableCell(x, GameConfig.SpawnZ); attempt++)
-                x = Random.Range(GameConfig.StreetMinX, GameConfig.StreetMaxX + 1);
-            Vector3 pos = board.Center(x, GameConfig.SpawnZ);
+            int x = 1;
+            int z = 1;
+            for (int attempt = 0; attempt < 12; attempt++)
+            {
+                int side = Random.Range(0, 4);
+                if (side == 0) { x = Random.Range(1, GameConfig.Width - 1); z = 1; }
+                else if (side == 1) { x = Random.Range(1, GameConfig.Width - 1); z = GameConfig.Height - 2; }
+                else if (side == 2) { x = 1; z = Random.Range(1, GameConfig.Height - 1); }
+                else { x = GameConfig.Width - 2; z = Random.Range(1, GameConfig.Height - 1); }
+                if (board.WalkableCell(x, z)) break;
+            }
+            Vector3 pos = board.Center(x, z);
             pos.x += Random.Range(-0.2f, 0.2f);
+            pos.z += Random.Range(-0.2f, 0.2f);
             ZombieKind kind = ZombieKind.Walker;
             float roll = Random.value;
             float brute = waveIndex >= 2 ? 0.1f : 0f;

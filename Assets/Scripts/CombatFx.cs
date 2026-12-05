@@ -17,6 +17,9 @@ namespace Yonkers
         float shotCd;
         public bool muted;
         Light flash;
+        Transform[] marks;
+        float[] markLife;
+        int markCursor;
 
         public void Init()
         {
@@ -54,6 +57,26 @@ namespace Yonkers
             flash.color = ArtPalette.Tracer;
             flash.shadows = LightShadows.None;
 
+            marks = new Transform[12];
+            markLife = new float[marks.Length];
+            var markMat = new Material(Shader.Find("Sprites/Default"));
+            if (markMat.shader == null) markMat = new Material(ProcMesh.LitShader());
+            markMat.color = new Color(0.18f, 0.12f, 0.08f, 0.7f);
+            for (int i = 0; i < marks.Length; i++)
+            {
+                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = "Scorch";
+                quad.transform.SetParent(transform, false);
+                quad.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                var col = quad.GetComponent<Collider>();
+                if (col != null) Destroy(col);
+                var rend = quad.GetComponent<Renderer>();
+                rend.sharedMaterial = markMat;
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                quad.SetActive(false);
+                marks[i] = quad.transform;
+            }
+
             source = gameObject.AddComponent<AudioSource>();
             source.spatialBlend = 0f;
             source.playOnAwake = false;
@@ -74,6 +97,24 @@ namespace Yonkers
                 tracerLife[i] -= dt;
                 if (tracerLife[i] <= 0f) tracers[i].enabled = false;
             }
+            for (int i = 0; i < marks.Length; i++)
+            {
+                if (markLife[i] <= 0f) continue;
+                markLife[i] -= dt;
+                float fade = Mathf.Clamp01(markLife[i] / 4f);
+                marks[i].localScale = new Vector3(1.4f + (1f - fade) * 0.4f, 1.4f + (1f - fade) * 0.4f, 1f);
+                if (markLife[i] <= 0f) marks[i].gameObject.SetActive(false);
+            }
+        }
+
+        public void Scorch(Vector3 pos)
+        {
+            int i = markCursor++ % marks.Length;
+            marks[i].gameObject.SetActive(true);
+            marks[i].position = pos + Vector3.up * 0.07f;
+            marks[i].rotation = Quaternion.Euler(90f, Random.Range(0f, 180f), 0f);
+            marks[i].localScale = new Vector3(1.5f, 1.5f, 1f);
+            markLife[i] = 4.5f;
         }
 
         public void Puff(Vector3 pos, Color color)
@@ -101,6 +142,7 @@ namespace Yonkers
                 flash.intensity = 4.5f;
             }
             if (GameRoot.I != null && GameRoot.I.cam != null) GameRoot.I.cam.Shake(0.07f);
+            Scorch(pos);
             Play(boom, 0.45f, Random.Range(0.7f, 0.95f));
         }
 
@@ -119,6 +161,7 @@ namespace Yonkers
                 flash.intensity = 3.2f;
             }
             if (GameRoot.I != null && GameRoot.I.cam != null) GameRoot.I.cam.Shake(0.035f);
+            Scorch(pos);
             Play(boom, 0.28f, Random.Range(0.55f, 0.75f));
         }
 
@@ -129,6 +172,12 @@ namespace Yonkers
             tracers[i].SetPosition(0, from);
             tracers[i].SetPosition(1, to);
             tracerLife[i] = 0.06f;
+            if (flash != null && flash.intensity < 1.2f)
+            {
+                flash.transform.position = from;
+                flash.intensity = 2.2f;
+                flash.range = 4.5f;
+            }
             Shot();
         }
 

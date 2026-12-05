@@ -34,25 +34,27 @@ namespace Yonkers
         Defeat = 3
     }
 
-    // One city block in meters. The avenue on X 11-24 is the only walkable approach.
+    // Open farm. The command post sits in the middle. The yard around it is the build area.
     public static class GameConfig
     {
         public const int Width = 36;
         public const int Height = 44;
         public const float Cell = 1f;
 
-        public const int StreetMinX = 11;
-        public const int StreetMaxX = 24;
-        public const int BuildMinZ = 1;
-        public const int BuildMaxZ = 12;
-        public const int SpawnZ = 41;
+        public const int BuildMinX = 11;
+        public const int BuildMaxX = 24;
+        public const int BuildMinZ = 15;
+        public const int BuildMaxZ = 28;
 
-        public const int CpX = 16;
-        public const int CpZ = 2;
+        public const int CpX = 17;
+        public const int CpZ = 21;
         public const int CpW = 2;
         public const int CpH = 2;
 
-        public const int WallLineZ = 7;
+        public const int YardMinX = 12;
+        public const int YardMaxX = 23;
+        public const int YardMinZ = 17;
+        public const int YardMaxZ = 26;
 
         public const float StartSupplies = 80f;
         public const float WaitIncome = 1.6f;
@@ -86,16 +88,6 @@ namespace Yonkers
         public static readonly int[] WaveCounts = { 18, 34, 54, 82, 120 };
         public static readonly float[] DelayBefore = { 24f, 28f, 36f, 46f, 58f };
         public static readonly float[] SpawnWindow = { 7f, 9f, 11f, 13f, 16f };
-
-        public static bool IsStreet(int x, int z)
-        {
-            return x >= StreetMinX && x <= StreetMaxX && z >= 0 && z < Height;
-        }
-
-        public static bool IsCrossBand(int z)
-        {
-            return z >= 19 && z <= 23;
-        }
 
         public static int PerkCost(int rank)
         {
